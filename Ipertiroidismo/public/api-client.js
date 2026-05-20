@@ -383,10 +383,52 @@ function collectMeasurementsData() {
 }
 
 // ============================================
+// CHIUSURA SERVER
+// ============================================
+
+/**
+ * Chiude il server (salva DB e termina processo)
+ */
+async function shutdownServer() {
+  if (!confirm("⚠️ Vuoi chiudere l'applicazione?\n\nIl database verrà salvato e il server terminato.")) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE}/shutdown`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    if (response.ok) {
+      document.body.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:center; height:100vh; flex-direction:column; font-family:system-ui; color:#e8f0fb; background:#0f1b2a;">
+          <h1 style="font-size:3rem;">✅</h1>
+          <h2>Applicazione chiusa correttamente</h2>
+          <p style="color:#9bb0c9;">Il database è stato salvato. Puoi chiudere questa finestra.</p>
+        </div>
+      `;
+    } else {
+      alert("Errore durante la chiusura del server.");
+    }
+  } catch (error) {
+    // Se il fetch fallisce, probabilmente il server si è già chiuso
+    document.body.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:center; height:100vh; flex-direction:column; font-family:system-ui; color:#e8f0fb; background:#0f1b2a;">
+        <h1 style="font-size:3rem;">✅</h1>
+        <h2>Applicazione chiusa</h2>
+        <p style="color:#9bb0c9;">Puoi chiudere questa finestra.</p>
+      </div>
+    `;
+  }
+}
+
+// ============================================
 // ESPORTA FUNZIONI
 // ============================================
 
 window.initApp = initApp;
 window.saveCase = saveCase;
+window.shutdownServer = shutdownServer;
 window.IS_NEW_CASE = () => IS_NEW_CASE;
 window.CURRENT_PATIENT_ID = () => CURRENT_PATIENT_ID;

@@ -165,6 +165,40 @@ footer.credits {
   font-size:13px;
   color:#aaa;
 }
+
+.footer-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1400px;
+  margin: 0 auto;
+  gap: 20px;
+}
+
+/* Pulsante chiudi applicazione */
+.btn-shutdown {
+  background: linear-gradient(180deg, #dc2626, #991b1b) !important;
+  color: #ffffff !important;
+  border: 1px solid #7f1d1d !important;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-shutdown:hover {
+  background: linear-gradient(180deg, #ef4444, #b91c1c) !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3) !important;
+  border-color: #ef4444 !important;
+  transform: translateY(-1px);
+}
+
+.btn-shutdown:active {
+  transform: translateY(0);
+}
 /* Campi numerici compatti */
 input.compact {
   width: 110px;

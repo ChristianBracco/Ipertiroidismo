@@ -512,6 +512,13 @@ async function handleApi(method, pathname, req) {
     return json({ ok: true });
   }
 
+  // POST /api/shutdown
+  if (method === "POST" && pathname === "/api/shutdown") {
+    // Rispondi prima di chiudere
+    setTimeout(() => shutdown(), 500);
+    return json({ ok: true, message: "Server in chiusura..." });
+  }
+
   return jsonError("Endpoint non trovato", 404);
 }
 
