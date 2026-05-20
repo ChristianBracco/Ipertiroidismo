@@ -1536,3 +1536,168 @@ input::-webkit-calendar-picker-indicator{
   background:#f7f7f7;
   font-size:12pt;
 }
+
+
+/* ===========================
+   PULSANTE ELIMINA NELLA MODALE
+   =========================== */
+
+.modal-delete-btn {
+  padding: 6px 10px;
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-height: unset;
+}
+
+.modal-delete-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+}
+
+/* ===========================
+   DANGER ZONE - CONFERMA ELIMINAZIONE
+   =========================== */
+
+.danger-zone-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+.danger-zone-container {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  width: 90%;
+  max-width: 520px;
+  overflow: hidden;
+  animation: slideUp 0.3s ease;
+}
+
+.danger-zone-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  color: #ffffff;
+}
+
+.danger-zone-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.danger-zone-icon {
+  font-size: 28px;
+}
+
+.danger-zone-body {
+  padding: 24px;
+}
+
+.danger-zone-body p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: #374151;
+  line-height: 1.5;
+}
+
+.danger-zone-warning {
+  color: #dc2626 !important;
+  font-weight: 600;
+  padding: 10px 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
+.danger-zone-label {
+  display: block;
+  margin-top: 20px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: #4b5563;
+  font-weight: 500;
+}
+
+.danger-zone-label code {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 12px;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #dc2626;
+  letter-spacing: 0.3px;
+  word-break: break-all;
+}
+
+.danger-zone-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 15px;
+  color: #1f2937;
+  background: #ffffff;
+  transition: border-color 0.2s;
+}
+
+.danger-zone-input:focus {
+  outline: none;
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+.danger-zone-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.btn-danger {
+  background: #9ca3af !important;
+  color: #ffffff !important;
+  border: none !important;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: not-allowed;
+  opacity: 0.6;
+  transition: all 0.2s;
+}
+
+.btn-danger-active {
+  background: #dc2626 !important;
+  cursor: pointer !important;
+  opacity: 1 !important;
+}
+
+.btn-danger-active:hover {
+  background: #b91c1c !important;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4) !important;
+  transform: translateY(-1px);
+}
