@@ -1,0 +1,14 @@
+# Database SQLite (generato automaticamente al primo avvio)
+*.db
+*.db-shm
+*.db-wal
+
+# Log
+server_log.txt
+
+# Eseguibile compilato
+*.exe
+
+# OS
+.DS_Store
+Thumbs.db

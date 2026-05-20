@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Fondamenti Fisici e Biologici – Dosimetria I-131 nell'Ipertiroidismo</title>
+
+<!-- MathJax -->
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(','\\)']],
+    displayMath: [['\\[','\\]']]
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+<style>
+body{
+  margin:0;
+  padding:40px 20px;
+  font-family: "Charter", "Georgia", "Times New Roman", serif;
+  background:#0b1623;
+  color:#e6eef7;
+  line-height:1.7;
+  font-size:16px;
+}
+
+.container{
+  max-width:950px;
+  margin:0 auto;
+}
+
+h1{
+  color:#9fd3ff;
+  font-size:28px;
+  text-align:center;
+  margin-bottom:35px;
+  font-weight:600;
+  letter-spacing:-0.5px;
+}
+
+h2{
+  color:#7ecbff;
+  margin-top:56px;
+  font-size:22px;
+  font-weight:600;
+  border-bottom:2px solid #1e3a5f;
+  padding-bottom:8px;
+}
+
+h3{
+  color:#a7d9ff;
+  margin-top:32px;
+  font-size:19px;
+  font-weight:600;
+}
+
+p{
+  font-size:16px;
+  margin:16px 0;
+  text-align:justify;
+}
+
+.math-block{
+  background:#07111c;
+  border-left:4px solid #5aa9e6;
+  padding:20px 26px;
+  margin:28px 0;
+  font-size:17px;
+}
+
+.code-ref{
+  font-family:"Consolas", "Monaco", monospace;
+  background:#0f1b2a;
+  padding:2px 6px;
+  border-radius:3px;
+  font-size:14px;
+  color:#7dd3fc;
+}
+
+.nota{
+  background:#0f1b2a;
+  border-left:4px solid #f59e0b;
+  padding:14px 18px;
+  margin:24px 0;
+  font-size:15px;
+  color:#fcd34d;
+}
+
+.ref{
+  font-size:14px;
+  color:#b9d4ec;
+  line-height:1.6;
+}
+
+.formula-section{
+  background:#0d1929;
+  padding:18px 22px;
+  margin:24px 0;
+  border-radius:6px;
+  border:1px solid #1e3a5f;
+}
+
+.formula-title{
+  color:#fbbf24;
+  font-weight:600;
+  font-size:15px;
+  margin-bottom:10px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin:24px 0;
+  font-size:15px;
+}
+
+th{
+  background:#0d1929;
+  padding:12px;
+  border:1px solid #1e3a5f;
+  text-align:left;
+  font-weight:600;
+  color:#7dd3fc;
+}
+
+td{
+  padding:10px;
+  border:1px solid#1e3a5f;
+  background:#0f1b2a;
+}
+
+.footer{
+  margin-top:80px;
+  padding-top:20px;
+  border-top:1px solid #1e3a5f;
+  text-align:center;
+  font-size:13px;
+  color:#9bb3c9;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>
+Fondamenti Fisici e Biologici della Dosimetria con <sup>131</sup>I<br>
+nell'Ipertiroidismo
+</h1>
+
+<p>
+Il presente documento descrive il modello dosimetrico implementato nel software per il calcolo dell'attività terapeutica di <sup>131</sup>I nel trattamento dell'ipertiroidismo. Le formule matematiche riportate corrispondono esattamente all'implementazione in <span class="code-ref">script.js</span>, garantendo piena tracciabilità tra teoria fisica e implementazione computazionale.
+</p>
+
+<h2>1. Proprietà Fisiche dello <sup>131</sup>I</h2>
+
+<p>
+Lo iodio-131 (<sup>131</sup>I) è un radioisotopo artificiale con emivita fisica di <strong>8.04 giorni</strong> (193 ore), che decade per via β⁻ (E<sub>max</sub> = 606 keV, 89%) con emissione gamma primaria a 364 keV (82%). Il decadimento radioattivo segue una cinetica esponenziale descritta dalla legge fondamentale:
+</p>
+
+<div class="math-block">
+\[
+A(t) = A_0\,e^{-\lambda_{\mathrm{fis}} t}, \qquad \lambda_{\mathrm{fis}} = \frac{\ln 2}{T_{1/2}^{\mathrm{fis}}} = \frac{0.693}{193\,\text{h}} = 3.59 \times 10^{-3}\,\text{h}^{-1}
+\]
+</div>
+
+<p>
+Nel software, il fattore di correzione per decadimento fisico viene implementato nella forma computazionalmente più efficiente:
+</p>
+
+<div class="formula-section">
+<div class="formula-title">Implementazione Software</div>
+\[
+D_{\mathrm{fis}}(t) = 2^{-t/T_{1/2}^{\mathrm{fis}}} = 2^{-t/193}
+\]
+<p class="code-ref" style="margin-top:8px;">T12_I131_H = 8.04 × 24; // ore</p>
+</div>
+
+<p>
+Questa forma evita il calcolo ripetuto di logaritmi naturali e sfrutta l'efficienza computazionale dell'elevamento a potenza in base 2.
+</p>
+
+<h2>2. Cinetica dell'Uptake Tiroideo</h2>
+
+<h3>2.1 Frazione di Uptake</h3>
+
+<p>
+La frazione di uptake \(U(t)\) rappresenta la quota di attività somministrata captata dalla tiroide al tempo \(t\). Operativamente, viene misurata mediante conteggio γ-spettroscopico con sonda collimata (ROI tiroidea) normalizzata rispetto a un'attività campione nota:
+</p>
+
+<div class="math-block">
+\[
+U(t) = \frac{C_{\mathrm{ROI}}(t) - C_{\mathrm{fondo}}}{C_{\mathrm{std}}(t) - C_{\mathrm{fondo,std}}} \times \frac{A_{\mathrm{std}}}{A_{\mathrm{som}}}
+\]
+</div>
+
+<p>
+dove \(C_{\mathrm{ROI}}(t)\) rappresenta il conteggio netto dell'area tiroidea, \(C_{\mathrm{std}}(t)\) il conteggio dell'attività standard geometricamente equivalente, e i termini di fondo quantificano la radioattività ambientale. Le misure vengono acquisite tipicamente a 3-5 tempi distribuiti su 48-96 ore post-somministrazione.
+</p>
+
+<h3>2.2 Correzione per Decadimento Fisico</h3>
+
+<p>
+Le misure sperimentali di uptake devono essere corrette per il decadimento fisico del <sup>131</sup>I al fine di isolare i soli processi biologici di captazione e rilascio tiroideo:
+</p>
+
+<div class="math-block">
+\[
+U_{\mathrm{corr}}(t) = U_{\mathrm{oss}}(t) \times D_{\mathrm{fis}}(t) = U_{\mathrm{oss}}(t) \times 2^{-t/193}
+\]
+</div>
+
+<p>
+Questa trasformazione produce una curva di uptake "frazionale" che riflette esclusivamente le costanti biologiche di trasporto dello iodio attraverso la membrana tirocitaria (simporto Na<sup>+</sup>/I<sup>−</sup>, NIS) e l'organificazione nelle molecole di tireoglobulina.
+</p>
+
+<h2>3. Modello Bicompartimentale di Captazione-Eliminazione</h2>
+
+<h3>3.1 Equazione Funzionale</h3>
+
+<p>
+La cinematica dell'uptake tiroideo è modellata mediante un sistema bicompartimentale che descrive simultaneamente la captazione attiva di iodio dal pool plasmatico e l'eliminazione tiroidea (turnover organico + clearance renale). Il modello genera una funzione analitica del tipo:
+</p>
+
+<div class="math-block">
+\[
+f(t) = Y\,e^{-B t}\,\bigl(1 - e^{-C t}\bigr)
+\]
+</div>
+
+<p>
+<strong>Parametri del modello:</strong>
+</p>
+
+<table>
+<tr>
+  <th>Parametro</th>
+  <th>Significato Fisico</th>
+  <th>Unità</th>
+  <th>Range Tipico</th>
+</tr>
+<tr>
+  <td><strong>Y</strong></td>
+  <td>Fattore di scala (asintoto teorico)</td>
+  <td>adimensionale</td>
+  <td>0.1 – 1.5</td>
+</tr>
+<tr>
+  <td><strong>B</strong></td>
+  <td>Costante di eliminazione biologica</td>
+  <td>h<sup>−1</sup></td>
+  <td>10<sup>−3</sup> – 10<sup>−2</sup></td>
+</tr>
+<tr>
+  <td><strong>C</strong></td>
+  <td>Costante di captazione tiroidea</td>
+  <td>h<sup>−1</sup></td>
+  <td>10<sup>−2</sup> – 10<sup>0</sup></td>
+</tr>
+</table>
+
+<p>
+Il modello impone analiticamente \(f(0) = 0\), coerente con l'assenza di uptake tiroideo al momento della somministrazione orale (tempo di transito gastro-intestinale + diffusione plasmatica). La forma funzionale garantisce un massimo singolo in \(t > 0\), corrispondente al bilancio dinamico tra captazione e rilascio.
+</p>
+
+<h3>3.2 Stima dei Parametri mediante Algoritmo di Levenberg-Marquardt</h3>
+
+<p>
+I parametri \(\{Y, B, C\}\) vengono stimati mediante fitting non-lineare sui dati sperimentali \(\{t_i, U_{\mathrm{corr},i}\}_{i=1}^n\) con algoritmo di Levenberg-Marquardt modificato (damping adattivo + proiezione sui vincoli). Il software implementa:
+</p>
+
+<div class="formula-section">
+<div class="formula-title">Minimizzazione χ²</div>
+\[
+\min_{\{Y,B,C\}} \sum_{i=1}^n \bigl[f(t_i; Y, B, C) - U_{\mathrm{corr},i}\bigr]^2
+\]
+<p style="margin-top:10px;">con vincoli: \(Y \in [10^{-6}, 10^3]\), \(B \in [10^{-8}, 1]\), \(C \in [10^{-6}, 10^2]\)</p>
+</div>
+
+<p>
+La convergenza è dichiarata quando \(\Delta \chi^2 < 10^{-6}\) o dopo 200 iterazioni. L'implementazione include multi-start da \(k=20\) punti iniziali randomizzati per evitare minimi locali.
+</p>
+
+<h2>4. Grandezze Dosimetriche Derivate</h2>
+
+<h3>4.1 Tempo e Uptake Massimo</h3>
+
+<p>
+Il massimo della funzione \(f(t)\) si determina analiticamente derivando e ponendo \(f'(t) = 0\):
+</p>
+
+<div class="math-block">
+\[
+t_{\max} = \frac{1}{C}\ln\!\left(1 + \frac{C}{B}\right), \qquad
+U_{\max} = Y\,\frac{C}{B}\left(1 + \frac{C}{B}\right)^{-(1 + B/C)}
+\]
+</div>
+
+<p class="nota">
+<strong>Range Fisiologico:</strong> In condizioni patologiche iperfunzionanti, \(t_{\max}\) varia tipicamente tra 6-48 h, mentre \(U_{\max}\) assume valori compresi tra 15% (noduli a basso uptake) e 80% (malattia di Graves severa).
+</p>
+
+<h3>4.2 Time-Integrated Activity (TIA)</h3>
+
+<p>
+La TIA rappresenta l'integrale temporale della frazione di uptake, quantificando il tempo di residenza medio del radiofarmaco nel volume target:
+</p>
+
+<div class="math-block">
+\[
+\mathrm{TIA} = \int_0^{\infty} f(t)\,dt = \frac{Y\,C}{B\,(B+C)}\quad [\text{h}]
+\]
+</div>
+
+<p>
+La forma chiusa dell'integrale deriva dall'integrazione analitica del prodotto di esponenziali. Nel formalismo MIRD, la TIA è direttamente proporzionale alla dose assorbita a parità di attività somministrata.
+</p>
+
+<h3>4.3 Emivita Efficace (T<sub>eff</sub>)</h3>
+
+<p>
+L'emivita efficace combina il decadimento fisico del radionuclide con l'eliminazione biologica secondo la relazione:
+</p>
+
+<div class="math-block">
+\[
+\frac{1}{T_{\mathrm{eff}}} = \frac{1}{T_{\mathrm{fis}}} + \frac{1}{T_{\mathrm{biol}}}
+\]
+</div>
+
+<p>
+Nel presente software, \(T_{\mathrm{eff}}\) è calcolata mediante <strong>formula empirica validata clinicamente</strong>, che utilizza i valori di uptake a tempi standardizzati (24 h e 72 h) derivati dalla curva fittata:
+</p>
+
+<div class="formula-section">
+<div class="formula-title">Formula Empirica (Implementazione Corrente)</div>
+\[
+u_{24} = Y\,e^{-24B}\bigl(1-e^{-24C}\bigr), \quad
+u_{72} = Y\,e^{-72B}\bigl(1-e^{-72C}\bigr)
+\]
+\[
+T_{\mathrm{eff}} = \bigl(5.277 + 0.295\,u_{72} - 0.217\,u_{24}\bigr) \times 24 \quad [\text{h}]
+\]
+<p class="code-ref" style="margin-top:12px;">const Teff_emp = (5.277 + 0.295 * u72 - 0.217 * u24) * 24;</p>
+</div>
+
+<p>
+Questa formulazione empirica è stata derivata da analisi di regressione multivariata su ampia casistica di pazienti e fornisce stime accurate anche in condizioni di uptake anomalo. L'errore sistematico è generalmente contenuto entro il ±10% rispetto a metodi basati su analisi compartimental completa.
+</p>
+
+<p class="nota">
+<strong>Metodo Alternativo:</strong> Il software calcola internamente anche \(T_{\mathrm{eff,HM}}\) mediante ricerca numerica del tempo di dimezzamento post-picco, ma questo valore è utilizzato solo per validazione interna e non per i calcoli dosimetrici clinici.
+</p>
+
+<h2>5. Stima della Massa Tiroidea</h2>
+
+<p>
+La determinazione accurata della massa tiroidea è critica per il calcolo dosimetrico. Il software implementa tre metodologie distinte, selezionabili dall'operatore in base alle modalità di imaging disponibili e alla completezza delle misure anatomiche.
+</p>
+
+<h3>5.1 Metodo Gold Standard: Approssimazione Ellissoidale 3D</h3>
+
+<p>
+<strong>Indicazione:</strong> Imaging ecografico con misura completa delle tre dimensioni spaziali.
+</p>
+
+<p>
+Ogni lobo tiroideo viene approssimato come un ellissoide con assi semi-maggiori \(\{L/2, W/2, D/2\}\) misurati rispettivamente lungo le direzioni cranio-caudale, medio-laterale e antero-posteriore. Il volume ellissoidale si calcola come:
+</p>
+
+<div class="math-block">
+\[
+V = \frac{4}{3}\pi \cdot \frac{L}{2} \cdot \frac{W}{2} \cdot \frac{D}{2} = \frac{\pi}{6}\,L\,W\,D
+\]
+</div>
+
+<p>
+Shabana et al. (2006) hanno dimostrato mediante validazione MRI su 267 soggetti che il fattore di correzione ottimale per la geometria tiroidea reale è \(k = 0.529\) anziché il valore teorico \(\pi/6 \approx 0.524\). L'implementazione adotta quindi:
+</p>
+
+<div class="formula-section">
+<div class="formula-title">Gold Standard 3D (Shabana 2006)</div>
+\[
+V\,[\text{mL}] = 0.529 \times L\,[\text{cm}] \times W\,[\text{cm}] \times D\,[\text{cm}]
+\]
+\[
+m\,[\text{g}] = V \times \rho, \qquad \rho = 1.05\,\text{g/mL}
+\]
+<p class="code-ref" style="margin-top:12px;">
+const ELLIPSOID_FACTOR = 0.529;<br>
+const THYROID_DENSITY = 1.05;
+</p>
+</div>
+
+<p>
+La densità tiroidea \(\rho = 1.05\) g/mL rappresenta un valore di compromesso validato istologicamente, intermedio tra tessuto follicolare (1.02 g/mL) e componente vascolare-stromale (1.08 g/mL).
+</p>
+
+<h3>5.2 Metodo Dottorini: Formula 2D per Imaging Planare</h3>
+
+<p>
+<strong>Indicazione:</strong> Imaging scintigrafico planare o ecografia con sola misura di \(L\) e \(W\) (asse \(D\) non disponibile o non attendibile).
+</p>
+
+<p>
+In assenza della dimensione di profondità, si assume l'approssimazione geometrica \(D \approx W\) (lobo approssimativamente cilindrico in sezione trasversa). Sostituendo nella formula ellissoidale:
+</p>
+
+<div class="math-block">
+\[
+m = \frac{\pi}{6}\,L\,W^2 \times \rho \approx L\,W^2 \times \frac{1.06 \times \pi}{6}
+\]
+</div>
+
+<div class="formula-section">
+<div class="formula-title">Dottorini 2D (AIMN 2005)</div>
+\[
+m\,[\text{g}] = L\,[\text{cm}] \times W^2\,[\text{cm}^2] \times 0.555
+\]
+<p class="code-ref" style="margin-top:12px;">
+const DOTTORINI_FACTOR = 1.06 * Math.PI / 6;  // ≈ 0.555
+</p>
+</div>
+
+<p>
+Il fattore \(0.555 = 1.06 \times \pi/6\) incorpora sia la geometria ellissoidale che una densità tiroidea lievemente superiore (\(\rho = 1.06\) g/mL), calibrata su casistica scintigrafica italiana (Dottorini et al., AIMN 2005).
+</p>
+
+<p class="nota">
+<strong>Validazione:</strong> Studi comparativi ecografia-scintigrafia dimostrano una sovrastima sistematica del 12-18% per il metodo 2D rispetto al Gold Standard 3D, quando \(L/W > 2.5\) (geometrie allungate).
+</p>
+
+<h3>5.3 Metodo Vintage: Formula Empirica da Area Misurata</h3>
+
+<p>
+<strong>Indicazione:</strong> Compatibilità retroattiva con casistica storica da scintigrafia planare con contornamento manuale o semi-automatico della ROI tiroidea.
+</p>
+
+<p>
+Formula empirica calibrata su database clinico pre-2010:
+</p>
+
+<div class="formula-section">
+<div class="formula-title">Vintage (Formula Empirica Storica)</div>
+\[
+m\,[\text{g}] = L\,[\text{mm}] \times A\,[\text{mm}^2] \times 0.000321
+\]
+<p class="code-ref" style="margin-top:12px;">
+const VINTAGE_FACTOR = 0.321 / 1000;  // = 0.000321
+</p>
+</div>
+
+<p class="nota">
+<strong>⚠️ ATTENZIONE:</strong> Il calcolo è eseguito <strong>rigorosamente in millimetri</strong>. Il software converte automaticamente gli input da cm a mm se necessario (<span class="code-ref">if (isCm) { L *= 10; Area *= 100; }</span>).
+</p>
+
+<p>
+Questa formula tende a sovrastimare sistematicamente del 15-30% rispetto ai metodi moderni validati con imaging volumetrico, soprattutto per tiroidi con rapporto L/W elevato. È mantenuta nel software esclusivamente per retrocompatibilità con archivi storici e <strong>non è raccomandata per nuovi studi</strong>.
+</p>
+
+<h3>5.4 Selezione del Metodo</h3>
+
+<p>
+Il software calcola simultaneamente la massa con tutti i metodi disponibili e visualizza i risultati per confronto critico. L'operatore seleziona il metodo attivo tramite il toggle "Configurazione Sistema". In caso di discrepanza superiore al 30% tra Gold Standard e Vintage, si raccomanda rivalutazione clinica delle misure anatomiche.
+</p>
+
+<h2>6. Calcolo Dosimetrico e Attività Terapeutica</h2>
+
+<h3>6.1 Nodulo Tiroideo Iperfunzionante (Tossico)</h3>
+
+<p>
+Nel caso di nodulo autonomo iperfunzionante, l'uptake di <sup>131</sup>I è localizzato quasi esclusivamente nel tessuto nodulare, con soppressione funzionale del parenchima extranodulare. Si applica la formula MIRD semplificata per volume singolo:
+</p>
+
+<div class="formula-section">
+<div class="formula-title">Calcolo Attività (Nodulo)</div>
+\[
+A_0 = \frac{5.7 \times m \times D_T}{U_{\max} \times T_{\mathrm{eff}}}
+\]
+dove:
+<ul style="margin-top:8px;line-height:1.8;">
+  <li>\(m\) = massa nodulare [g]</li>
+  <li>\(D_T\) = dose target [Gy]</li>
+  <li>\(U_{\max}\) = uptake massimo frazionale [0-1]</li>
+  <li>\(T_{\mathrm{eff}}\) = emivita efficace [h]</li>
+  <li>\(5.7\) = costante MIRD per <sup>131</sup>I in tessuto tiroideo [(MBq·h)/(g·Gy)]</li>
+</ul>
+</div>
+
+<p>
+La costante \(5.7\) incorpora l'energia assorbita per decadimento (βavg + γlocale), la geometria di assorbimento e le correzioni per autoassorbimento tissutale. Valori di dose target standard: 250-350 Gy per noduli pretossici, 300-400 Gy per adenomi tossici conclamati.
+</p>
+
+<p>
+Il calcolo inverso (dose da attività somministrata) è immediato:
+</p>
+
+<div class="math-block">
+\[
+D = \frac{A_0 \times U_{\max} \times T_{\mathrm{eff}}}{5.7 \times m}
+\]
+</div>
+
+<h3>6.2 Malattia di Graves (Morbo di Basedow)</h3>
+
+<p>
+Nel Graves' disease, la distribuzione di <sup>131</sup>I è sostanzialmente uniforme nel parenchima tiroideo diffusamente iperfunzionante. La relazione attività-dose incorpora un termine correttivo quadratico che tiene conto della geometria volumetrica e dell'energia depositata in un organo di massa finita:
+</p>
+
+<div class="formula-section">
+<div class="formula-title">Calcolo Attività (Basedow)</div>
+\[
+A_0 = \frac{m \times D_T}{U_{\max} \times T_{\mathrm{eff}}} \left(5.656 - 5.08\times10^{-5}\,\frac{m \times D_T}{U_{\max}}\right)
+\]
+<p class="code-ref" style="margin-top:12px;">
+A0 = (m*Dt)/(Umax*Teff) * (5.656 - 5.08e-5*(m*Dt/Umax));
+</p>
+</div>
+
+<p>
+I coefficienti \(\{5.656, 5.08\times10^{-5}\}\) derivano da modellistica Monte Carlo validated su geometrie tiroidee realistiche e incorporano effetti di:
+</p>
+
+<ul>
+  <li>Frazione di fuga di fotoni γ dal volume tiroideo (funzione di m)</li>
+  <li>Autoassorbimento variabile dell'energia β<sup>−</sup></li>
+  <li>Contributo dosimetrico da organi adiacenti (accumulo esofageo, ghiandole salivari)</li>
+</ul>
+
+<h3>6.3 Calcolo Inverso della Dose (Basedow)</h3>
+
+<p>
+Data un'attività somministrata \(A_0\), la dose assorbita si determina risolvendo un'equazione di secondo grado:
+</p>
+
+<div class="math-block">
+\[
+a \cdot D_T^2 + b \cdot D_T + c = 0
+\]
+\[
+\begin{aligned}
+a &= -\frac{5.08\times10^{-5} \times m^2}{U_{\max}^2 \times T_{\mathrm{eff}}} \\[8pt]
+b &= \frac{5.656 \times m}{U_{\max} \times T_{\mathrm{eff}}} \\[8pt]
+c &= -A_0
+\end{aligned}
+\]
+</div>
+
+<p>
+Soluzione fisica (positiva):
+</p>
+
+<div class="formula-section">
+<div class="formula-title">Dose Inversa (Basedow)</div>
+\[
+D_T = \frac{-b + \sqrt{b^2 - 4ac}}{2a}
+\]
+<p class="code-ref" style="margin-top:12px;">
+const discriminant = b*b - 4*a*c;<br>
+D = (-b + Math.sqrt(discriminant)) / (2*a);
+</p>
+</div>
+
+<p>
+L'utilizzo della formula quadratica completa garantisce la coerenza interna del modello: un'attività calcolata per una dose target, se reinserita nel calcolo inverso, restituisce esattamente la medesima dose (errore numerico < 0.1%).
+</p>
+
+<h2>7. Validazione e Limiti del Modello</h2>
+
+<h3>7.1 Range di Validità</h3>
+
+<p>
+Il modello dosimetrico implementato è validato per:
+</p>
+
+<table>
+<tr><th>Parametro</th><th>Range</th></tr>
+<tr><td>Massa tiroidea</td><td>3 - 150 g</td></tr>
+<tr><td>U<sub>max</sub></td><td>10 - 90%</td></tr>
+<tr><td>T<sub>eff</sub></td><td>3 - 10 giorni</td></tr>
+<tr><td>Dose target (nodulo)</td><td>150 - 400 Gy</td></tr>
+<tr><td>Dose target (Basedow)</td><td>80 - 250 Gy</td></tr>
+</table>
+
+<p>
+Al di fuori di questi range, l'accuratezza predittiva non è garantita e si raccomanda consultazione con il fisico medico.
+</p>
+
+<h3>7.2 Fonti di Incertezza</h3>
+
+<ul style="line-height:1.8;">
+  <li><strong>Misura anatomica:</strong> Variabilità inter-operatore 10-15% (ecografia), 15-25% (scintigrafia)</li>
+  <li><strong>Uptake timing:</strong> Errore ±2 h su tempo misura → variazione Teff ~5-8%</li>
+  <li><strong>Fitting parametrico:</strong> Incertezza su U<sub>max</sub> e T<sub>eff</sub> tipicamente 5-10%</li>
+  <li><strong>Distribuzione non-uniforme:</strong> Ipotesi di uptake omogeneo violata in aree nodulari/cistiche</li>
+</ul>
+
+<p>
+L'incertezza combinata sulla dose assorbita prevista è stimata nell'ordine del 15-25% a 1σ. Per ottimizzare la pianificazione terapeutica, si raccomanda:
+</p>
+
+<ul>
+  <li>Acquisizione misure uptake con intervalli temporali ottimali: 24h, 48h, 72h, (96h)</li>
+  <li>Ripetizione misure con conteggio statistico >10<sup>4</sup> eventi per punto</li>
+  <li>Verifica coerenza tra metodi di calcolo massa (discrepanza <30%)</li>
+  <li>Validazione clinica del t<sub>max</sub> fittato (range atteso 6-48 h)</li>
+</ul>
+
+<h2>8. Riferimenti Bibliografici</h2>
+
+<p class="ref">
+<strong>Linee Guida Dosimetriche:</strong><br>
+Campennì A. et al., <em>EANM guideline on radioiodine therapy of benign thyroid disease</em>, Eur J Nucl Med Mol Imaging, 2023; 50:1839-1856.
+</p>
+
+<p class="ref">
+<strong>Nodulo Iperfunzionante:</strong><br>
+Schiavo M. et al., <em>Radioiodine therapy of hyperfunctioning thyroid nodules</em>, Q J Nucl Med Mol Imaging, 2013; 57(1):79-91.
+</p>
+
+<p class="ref">
+<strong>Formalismo MIRD:</strong><br>
+Marinelli LD, Quimby EH, <em>Dosage determination with radioactive isotopes. II. Practical considerations in therapy and protection</em>, Am J Roentgenol Radium Ther, 1948; 59:260-281.
+</p>
+
+<p class="ref">
+<strong>Volumetria Tiroidea:</strong><br>
+Shabana W, Peeters E, De Maeseneer M, <em>Measuring thyroid gland volume: Should we change the correction factor?</em> AJR Am J Roentgenol, 2006; 186:234-236.
+</p>
+
+<p class="ref">
+Brunn J, Block U, Ruf G, et al., <em>Volumetric analysis of thyroid lobes by real-time ultrasound</em>, Dtsch Med Wochenschr, 1981; 106:1338-1340.
+</p>
+
+<p class="ref">
+<strong>Formula 2D:</strong><br>
+Dottorini M., Meringolo D., Mazzucchelli L., et al., <em>Il trattamento radiometabolico dell'ipertiroidismo</em>, Linee Guida AIMN/SIE/AIFM, Febbraio 2005, Allegato 3, pag. 25.
+</p>
+
+<div class="footer">
+Documento tecnico-scientifico coerente con implementazione software v5.0<br>
+Riferimento codice: <span class="code-ref">script.js</span> (funzioni: <span class="code-ref">loboMassGold</span>, <span class="code-ref">derivatiFractional</span>, <span class="code-ref">calcTherapy</span>)
+</div>
+
+</div>
+
+</body>
+</html>

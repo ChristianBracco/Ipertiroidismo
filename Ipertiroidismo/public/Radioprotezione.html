@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Norme di Radioprotezione – Terapia con Iodio Radioattivo</title>
+
+<style>
+/* ===========================
+   PAGINA E TESTO BASE
+   =========================== */
+
+@page {
+  size: A4;
+  margin: 2cm 1.8cm;
+}
+
+body {
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  font-size: 11.5pt;
+  line-height: 1.28;
+  color: #111;
+  margin: 0;
+}
+
+
+/* ===========================
+   HEADER ISTITUZIONALE
+   =========================== */
+
+.rp-header {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.rp-header img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid #000;
+  margin: 14px 0;
+}
+
+
+/* ===========================
+   TITOLI
+   =========================== */
+
+h1 {
+  text-align: center;
+  font-size: 17pt;
+  margin: 14px 0 4px 0;
+}
+
+h2 {
+  text-align: center;
+  font-size: 13.5pt;
+  margin: 0 0 14px 0;
+}
+
+
+/* ===========================
+   TESTO E PARAGRAFI
+   =========================== */
+
+p {
+  margin: 7px 0;
+  text-align: justify;
+}
+
+.question {
+  font-weight: 600;
+  color: #b00000;
+  margin-top: 12px;
+  margin-bottom: 2px;
+}
+
+/* evita spezzature brutte */
+.question,
+.question + p {
+  page-break-inside: avoid;
+}
+
+
+/* ===========================
+   BOX PERIODO RADIOPROTEZIONE
+   =========================== */
+
+.rp-highlight {
+  margin: 16px 0 20px 0;
+  padding: 12px 14px;
+
+  border-left: 5px solid #b00000;
+  background-color: #fff5f5;
+
+  font-size: 12.5pt;
+  line-height: 1.35;
+  font-weight: 500;
+
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.rp-days {
+  font-size: 17pt;
+  font-weight: 800;
+  color: #b00000;
+  white-space: nowrap;
+
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+
+/* ===========================
+   TOOLBAR (SOLO A SCHERMO)
+   =========================== */
+
+.toolbar-report {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+
+  padding: 10px 16px;
+  margin-bottom: 12px;
+
+  background: linear-gradient(90deg, #f8fafc, #eef2ff);
+  border-bottom: 1px solid #c7d2fe;
+}
+
+.btn-report {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  padding: 6px 14px;
+  border-radius: 8px;
+
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #ffffff;
+
+  border: none;
+  cursor: pointer;
+
+  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+  transition: all 0.2s ease;
+}
+
+.btn-report:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.35);
+}
+
+.btn-report:active {
+  transform: translateY(0);
+  box-shadow: 0 3px 8px rgba(79, 70, 229, 0.25);
+}
+
+.btn-back {
+  background: linear-gradient(135deg, #6b7280, #4b5563);
+  box-shadow: 0 4px 10px rgba(75, 85, 99, 0.25);
+}
+
+.btn-back:hover {
+  box-shadow: 0 6px 14px rgba(75, 85, 99, 0.35);
+}
+
+
+/* ===========================
+   FOOTER (SOLO ULTIMA PAGINA)
+   =========================== */
+
+.rp-footer {
+  margin-top: 18mm;
+  padding-top: 6mm;
+
+  border-top: 1px solid #999;
+  font-size: 9.5pt;
+  color: #333;
+
+  display: flex;
+  justify-content: space-between;
+  gap: 10mm;
+}
+
+
+/* ===========================
+   STAMPA
+   =========================== */
+
+@media print {
+
+  /* toolbar mai stampata */
+  .no-print {
+    display: none !important;
+  }
+
+  /* niente fixed, niente overlay */
+  .rp-footer {
+    position: static;
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="toolbar-report no-print">
+  <button class="btn-report btn-back" onclick="window.close()">
+    ✕ Chiudi
+  </button>
+
+  <button class="btn-report" onclick="window.print()">
+    🖨️ Stampa
+  </button>
+</div>
+
+
+
+<div class="rp-header">
+  <img src="header_san_luigi.png" alt="AO San Luigi Gonzaga">
+</div>
+
+<hr>
+
+<h1>NORME DI RADIOPROTEZIONE</h1>
+<h2>DA SEGUIRE DOPO LA TERAPIA DELL’IPERTIROIDISMO<br>CON IODIO RADIOATTIVO</h2>
+<div class="patient-box">
+  <strong>Gentile</strong>
+  <span id="rpPatient"></span>
+</div>
+<p>
+Le è stato somministrato <strong>iodio radioattivo</strong> per il trattamento
+dell’ipertiroidismo. Per alcune settimane una parte dello iodio rimarrà nel Suo
+corpo; perciò Lei potrebbe irradiare le persone che Le stanno vicino.
+Inoltre, la quota di radioiodio non assorbita dalla tiroide viene eliminata per
+via urinaria, pertanto le Sue urine saranno radioattive.
+</p>
+<p>
+Ha quindi la responsabilità di proteggere familiari, amici, parenti, colleghi
+di lavoro ed estranei.
+</p>
+<p class="rp-highlight">
+  Le domande e risposte che seguono La informano sulle precauzioni cui dovrà
+  attenersi per <strong><span id="rp_giorni" class="rp-days"></span></strong> giorni.
+</p>
+<p class="question">Qual è la principale precauzione?</p>
+<p>
+Non sedete o non state troppo vicini ad altri, sia in casa che al lavoro.
+Cercate di mantenere una distanza di almeno <strong>1 metro</strong>.
+Se state vicino alla stessa persona per lungo tempo (più di un’ora),
+è meglio mantenere una distanza di almeno <strong>2 metri</strong>.
+</p>
+
+<p class="question">Posso avvicinarmi ad una donna incinta?</p>
+<p>
+Il contatto con donne incinte dovrebbe essere ridotto al minimo; in ogni caso,
+cercate di mantenere una distanza di almeno <strong>2 metri</strong>.
+</p>
+
+<p class="question">Posso avere figli?</p>
+<p>
+Una parte dello iodio radioattivo può rimanere nel vostro corpo per qualche
+tempo. Per questo motivo, nei <strong>6 mesi successivi alla terapia</strong>,
+le donne devono evitare il concepimento e gli uomini devono evitare di
+procreare.
+</p>
+
+<p class="question">Posso vedere i miei figli e prendermi cura di loro?</p>
+<p>
+Se i Vostri figli hanno meno di <strong>10 anni</strong>, evitate per quanto
+possibile uno stretto contatto (come abbracciarli, prenderli in braccio, ecc.).
+Poiché il rischio è maggiore in età infantile, questa precauzione dovrebbe
+essere adottata per <strong>una settimana in più</strong> rispetto alle altre.
+</p>
+<p>
+Se i Vostri figli hanno meno di <strong>2 anni</strong>, dovrebbero essere accuditi
+da qualcun altro, preferibilmente da parenti o amici.
+</p>
+
+<p class="question">Posso continuare l’allattamento?</p>
+<p>
+No. Lo iodio radioattivo passa nel latte materno e l’allattamento al seno deve
+essere <strong>interrotto</strong>.
+</p>
+
+<p class="question">Posso stare vicina/o al mio partner?</p>
+<p>
+Ogni contatto troppo stretto (abbracci, rapporti sessuali, ecc.) non dovrebbe
+superare la <strong>mezz’ora al giorno</strong>.
+Dovreste dormire in letti separati (almeno 2 metri di distanza tra i letti).
+Se la partner è incinta, occorre mantenere una distanza maggiore
+(almeno <strong>10 metri</strong>), in stanze diverse.
+</p>
+
+<p class="question">Quali precauzioni devo osservare nei confronti degli anziani?</p>
+<p>
+Negli anziani (sopra i <strong>60 anni</strong>) il rischio è molto minore rispetto ad
+altre persone. Tutte le precauzioni qui riportate risultano pertanto meno
+importanti.
+</p>
+
+<p class="question">Posso ricevere visite?</p>
+<p>
+Visite per meno di <strong>2 ore</strong> non creano problemi (si raccomanda comunque
+di mantenere una distanza di circa <strong>2 metri</strong>).
+È invece necessario evitare le visite di bambini e donne in gravidanza.
+</p>
+
+<p class="question">Posso andare al lavoro?</p>
+<p>
+Sì, avendo cura di non stare per più di <strong>2 ore al giorno</strong> a meno di
+<strong>2 metri</strong> dalla stessa persona.
+Se il Vostro lavoro implica stretto contatto con bambini (insegnanti,
+puericultrici, baby-sitter, ecc.), dovete sospendere l’attività lavorativa
+per il periodo prescritto, più una settimana aggiuntiva.
+</p>
+
+<p class="question">Posso andare al cinema, a teatro, allo stadio, in chiesa?</p>
+<p>
+Preferibilmente no. Si raccomanda di evitare situazioni in cui sia necessario
+sostare accanto ad altre persone per più di un’ora.
+</p>
+
+<p class="question">Posso usare i mezzi pubblici e i taxi?</p>
+<p>
+Sì, evitando almeno nella prima settimana viaggi di durata superiore alle
+<strong>2 ore</strong> e cercando di sedere, se possibile, accanto a posti vuoti.
+</p>
+
+<p class="question">Posso usare lo stesso servizio igienico usato da altri?</p>
+<p>
+Sì, prestando particolare attenzione alle norme igieniche: evitare
+assolutamente spargimenti o schizzi di urina (gli uomini devono urinare da
+seduti), usare sempre carta igienica, azionare lo sciacquone più volte se
+necessario e lavarsi accuratamente le mani.
+</p>
+<p>
+Se l’urina bagna indumenti o altri tessuti, questi devono essere inseriti in un
+contenitore chiuso (ad esempio un sacchetto di plastica) e conservati per
+<strong>3 settimane</strong> fuori dall’abitazione. Trascorso tale periodo, possono
+essere lavati e riutilizzati.
+</p>
+
+<p class="question">Posso usare piatti ed asciugamani in comune con altri familiari?</p>
+<p>
+Sì. Piatti ed asciugamani non pongono particolari problemi.
+</p>
+
+<p class="question">Cosa fare se devo ricorrere ad un Ospedale?</p>
+<p>
+Se inaspettatamente dovesse rendersi necessario recarsi in Ospedale,
+informate il medico che Vi visita di aver ricevuto recentemente iodio
+radioattivo.
+</p>
+
+<p>
+Per qualsiasi dubbio, potete contattare il medico specialista che Vi ha
+trattato.
+</p>
+
+
+<footer class="rp-footer">
+  <span>Consenso 02 – Radioiodio norme RP_Rev.0 del 02-11-2025</span>
+  <span>Rif. normativo: D.Lgs. 101/2020</span>
+  <span>Il presente documento è costituito da n° 2 pagine</span>
+</footer>
+
+
+</body>
+
+
+<script>
+const params = new URLSearchParams(window.location.search);
+
+const nome = params.get("nome") || "";
+const cognome = params.get("cognome") || "";
+
+document.getElementById("rpPatient").textContent =
+  cognome + " " + nome;
+document.addEventListener("DOMContentLoaded", () => {
+  const params = new URLSearchParams(window.location.search);
+  const giorni = params.get("giorniRP");
+
+  if (giorni) {
+    const el = document.getElementById("rp_giorni");
+    if (el) el.textContent = giorni;
+  }
+});
+</script>
+</html>

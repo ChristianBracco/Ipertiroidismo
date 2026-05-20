@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOSIMETRIA-131 — Manuale Operativo</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600&display=swap');
+
+:root {
+  --gold:    #ffe81f;
+  --blue:    #4fc3f7;
+  --red:     #e63946;
+  --teal:    #2a9d8f;
+  --amber:   #e9c46a;
+  --steel:   #457b9d;
+  --dark:    #020408;
+  --panel:   rgba(4, 16, 32, 0.92);
+  --border:  rgba(79, 195, 247, 0.3);
+  --glow:    0 0 20px rgba(79, 195, 247, 0.4);
+  --font-title: 'Orbitron', monospace;
+  --font-mono:  'Share Tech Mono', monospace;
+  --font-body:  'Rajdhani', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--dark);
+  color: #c8e6f5;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* stelle di sfondo */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.9) 0%, transparent 100%),
+    radial-gradient(1px 1px at 25% 55%, rgba(255,255,255,0.7) 0%, transparent 100%),
+    radial-gradient(1px 1px at 40% 10%, rgba(255,255,255,0.8) 0%, transparent 100%),
+    radial-gradient(1px 1px at 55% 80%, rgba(255,255,255,0.6) 0%, transparent 100%),
+    radial-gradient(1px 1px at 70% 30%, rgba(255,255,255,0.9) 0%, transparent 100%),
+    radial-gradient(1px 1px at 85% 65%, rgba(255,255,255,0.7) 0%, transparent 100%),
+    radial-gradient(1px 1px at 92% 15%, rgba(255,255,255,0.8) 0%, transparent 100%),
+    radial-gradient(1px 1px at 5%  90%, rgba(255,255,255,0.6) 0%, transparent 100%),
+    radial-gradient(1px 1px at 60% 45%, rgba(255,255,255,0.7) 0%, transparent 100%),
+    radial-gradient(1px 1px at 30% 75%, rgba(255,255,255,0.5) 0%, transparent 100%),
+    radial-gradient(1px 1px at 75% 92%, rgba(255,255,255,0.8) 0%, transparent 100%),
+    radial-gradient(1px 1px at 18% 40%, rgba(255,255,255,0.6) 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 48% 60%, rgba(255,232,31,0.8) 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 82% 42%, rgba(79,195,247,0.7) 0%, transparent 100%),
+    radial-gradient(2px 2px at 15% 8%,  rgba(255,255,255,1)   0%, transparent 100%),
+    radial-gradient(2px 2px at 90% 88%, rgba(255,255,255,0.9) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 200;
+}
+
+/* ═══════════════════════════════════════════════
+   CRAWL INTRO
+═══════════════════════════════════════════════ */
+#crawl-scene {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 400px;
+  cursor: pointer;
+  transition: opacity 0.8s;
+}
+#crawl-scene.hidden { opacity: 0; pointer-events: none; }
+
+.crawl-skip {
+  position: absolute;
+  bottom: 30px;
+  right: 30px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: rgba(255,232,31,0.6);
+  letter-spacing: 2px;
+  animation: blink 1.5s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.crawl-wrap {
+  width: 60%;
+  max-width: 620px;
+  transform: rotateX(25deg);
+  transform-origin: bottom center;
+  animation: crawl 100s linear forwards;
+}
+@keyframes crawl {
+  from { transform: rotateX(25deg) translateY(100vh); }
+  to   { transform: rotateX(25deg) translateY(-380vh); }
+}
+
+.crawl-logo { text-align: center; margin-bottom: 60px; }
+.crawl-logo .ep {
+  font-family: var(--font-title);
+  font-size: 14px;
+  letter-spacing: 8px;
+  color: var(--gold);
+  display: block;
+  margin-bottom: 8px;
+}
+.crawl-logo .title-big {
+  font-family: var(--font-title);
+  font-size: 52px;
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1.1;
+  display: block;
+  text-shadow: 0 0 30px rgba(255,232,31,0.6);
+}
+.crawl-logo .subtitle {
+  font-family: var(--font-title);
+  font-size: 18px;
+  color: var(--gold);
+  letter-spacing: 4px;
+  display: block;
+  margin-top: 10px;
+}
+.crawl-body p {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--gold);
+  text-align: justify;
+  margin-bottom: 28px;
+  line-height: 1.65;
+}
+#crawl-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, white 0%, transparent 100%),
+    radial-gradient(1px 1px at 35% 58%, white 0%, transparent 100%),
+    radial-gradient(1px 1px at 68% 11%, white 0%, transparent 100%),
+    radial-gradient(1px 1px at 82% 74%, white 0%, transparent 100%),
+    radial-gradient(1px 1px at 5%  45%, white 0%, transparent 100%),
+    radial-gradient(1px 1px at 92% 32%, white 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 50% 88%, white 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 20% 90%, rgba(255,232,31,0.8) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════════
+   NAV LATERALE
+═══════════════════════════════════════════════ */
+#sidenav {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: 260px;
+  background: linear-gradient(180deg, rgba(2,6,18,0.97) 0%, rgba(4,16,32,0.97) 100%);
+  border-right: 1px solid var(--border);
+  z-index: 100;
+  padding: 30px 0;
+  overflow-y: auto;
+  box-shadow: 4px 0 24px rgba(0,0,0,0.6);
+}
+.nav-brand {
+  text-align: center;
+  padding: 0 20px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.nav-brand .brand-ep {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--gold);
+  opacity: 0.7;
+}
+.nav-brand .brand-title {
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1.2;
+  margin-top: 6px;
+}
+.nav-section-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--blue);
+  opacity: 0.5;
+  padding: 16px 20px 6px;
+  text-transform: uppercase;
+}
+#sidenav a {
+  display: block;
+  padding: 8px 20px 8px 28px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(200,230,245,0.7);
+  text-decoration: none;
+  letter-spacing: 0.5px;
+  border-left: 2px solid transparent;
+  transition: all 0.2s;
+  position: relative;
+}
+#sidenav a::before {
+  content: '▸';
+  position: absolute;
+  left: 14px;
+  color: var(--gold);
+  opacity: 0;
+  transition: opacity 0.2s;
+  font-size: 10px;
+}
+#sidenav a:hover, #sidenav a.active {
+  color: var(--gold);
+  border-left-color: var(--gold);
+  background: rgba(255,232,31,0.05);
+}
+#sidenav a:hover::before, #sidenav a.active::before { opacity: 1; }
+
+/* ═══════════════════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════════════════ */
+#content {
+  margin-left: 260px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ═══════════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════════ */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px 80px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 60%, rgba(79,195,247,0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 20% 80%, rgba(255,232,31,0.04) 0%, transparent 60%);
+}
+.hero-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 6px;
+  color: var(--gold);
+  border: 1px solid rgba(255,232,31,0.4);
+  padding: 6px 20px;
+  margin-bottom: 36px;
+  animation: fadeDown 1s ease both;
+  animation-delay: 0.2s;
+}
+.hero h1 {
+  font-family: var(--font-title);
+  font-size: clamp(38px, 5vw, 72px);
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1.05;
+  margin-bottom: 16px;
+  text-shadow: 0 0 40px rgba(255,232,31,0.5), 0 0 80px rgba(255,232,31,0.2);
+  animation: fadeDown 1s ease both;
+  animation-delay: 0.4s;
+}
+.hero .subtitle {
+  font-family: var(--font-title);
+  font-size: 18px;
+  color: var(--blue);
+  letter-spacing: 6px;
+  margin-bottom: 40px;
+  animation: fadeDown 1s ease both;
+  animation-delay: 0.6s;
+}
+.hero .intro {
+  max-width: 680px;
+  font-size: 17px;
+  color: rgba(200,230,245,0.8);
+  line-height: 1.8;
+  animation: fadeDown 1s ease both;
+  animation-delay: 0.8s;
+}
+.hero-divider {
+  width: 200px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 40px auto;
+  animation: fadeDown 1s ease both;
+  animation-delay: 1s;
+}
+.status-pills {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 32px;
+  animation: fadeDown 1s ease both;
+  animation-delay: 1.1s;
+}
+.pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 6px 14px;
+  border-radius: 2px;
+  border: 1px solid;
+}
+.pill-gold  { border-color: var(--gold);  color: var(--gold);  background: rgba(255,232,31,0.08); }
+.pill-blue  { border-color: var(--blue);  color: var(--blue);  background: rgba(79,195,247,0.08); }
+.pill-teal  { border-color: var(--teal);  color: var(--teal);  background: rgba(42,157,143,0.08); }
+.pill-amber { border-color: var(--amber); color: var(--amber); background: rgba(233,196,106,0.08); }
+.pill-steel { border-color: var(--steel); color: var(--steel); background: rgba(69,123,157,0.08); }
+.pill-red   { border-color: var(--red);   color: var(--red);   background: rgba(230,57,70,0.08); }
+
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.scroll-down {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--gold);
+  opacity: 0.4;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:0.9} }
+
+/* ═══════════════════════════════════════════════
+   SEZIONI
+═══════════════════════════════════════════════ */
+.section {
+  padding: 80px 80px 60px;
+  border-top: 1px solid var(--border);
+  position: relative;
+}
+.section::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, transparent, var(--gold) 20%, var(--gold) 80%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.section:hover::before { opacity: 0.4; }
+.section-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--gold);
+  opacity: 0.6;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+.section h2 {
+  font-family: var(--font-title);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 32px;
+  text-shadow: 0 0 20px rgba(255,232,31,0.3);
+}
+.section h3 {
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--blue);
+  margin: 36px 0 14px;
+  letter-spacing: 2px;
+}
+.section p {
+  max-width: 780px;
+  margin-bottom: 16px;
+  font-size: 16px;
+  line-height: 1.8;
+  color: rgba(200,230,245,0.85);
+}
+
+/* ═══════════════════════════════════════════════
+   FLOW STEPS
+═══════════════════════════════════════════════ */
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 800px;
+  margin: 32px 0;
+}
+.flow-step {
+  display: flex;
+  gap: 24px;
+  position: relative;
+}
+.flow-step::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 44px;
+  bottom: -1px;
+  width: 2px;
+  background: linear-gradient(180deg, var(--gold) 0%, rgba(255,232,31,0.1) 100%);
+}
+.flow-step:last-child::before { display: none; }
+.step-num {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--gold);
+  background: var(--dark);
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
+}
+.step-body { padding: 0 0 36px 0; }
+.step-title {
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue);
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.step-body p {
+  font-size: 15px;
+  color: rgba(200,230,245,0.8);
+  line-height: 1.7;
+  max-width: 680px;
+}
+
+/* ═══════════════════════════════════════════════
+   TABELLE
+═══════════════════════════════════════════════ */
+.hu-table {
+  width: 100%;
+  max-width: 760px;
+  border-collapse: collapse;
+  margin: 20px 0 32px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.hu-table th {
+  background: rgba(255,232,31,0.1);
+  border: 1px solid var(--border);
+  padding: 10px 16px;
+  text-align: left;
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+.hu-table td {
+  border: 1px solid rgba(79,195,247,0.15);
+  padding: 9px 16px;
+  color: rgba(200,230,245,0.85);
+  vertical-align: middle;
+}
+.hu-table tr:hover td { background: rgba(79,195,247,0.05); }
+.tol-pass { color: #86efac; }
+.tol-note { color: var(--amber); }
+.tol-warn { color: var(--red); }
+
+/* ═══════════════════════════════════════════════
+   CALLOUT BOX
+═══════════════════════════════════════════════ */
+.callout {
+  border-left: 3px solid;
+  padding: 16px 20px;
+  margin: 20px 0;
+  max-width: 780px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.callout-warn  { border-color: var(--red);   background: rgba(230,57,70,0.08);   color: #fca5a5; }
+.callout-info  { border-color: var(--blue);  background: rgba(79,195,247,0.06);  color: rgba(200,230,245,0.9); }
+.callout-gold  { border-color: var(--gold);  background: rgba(255,232,31,0.06);  color: rgba(255,232,31,0.9); }
+.callout-teal  { border-color: var(--teal);  background: rgba(42,157,143,0.08);  color: #6ee7d8; }
+.callout strong {
+  font-family: var(--font-title);
+  font-size: 13px;
+  letter-spacing: 1px;
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* ═══════════════════════════════════════════════
+   COMMAND / CODE BLOCK
+═══════════════════════════════════════════════ */
+.cmd {
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(79,195,247,0.2);
+  border-left: 3px solid var(--gold);
+  padding: 14px 20px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #86efac;
+  margin: 12px 0 24px;
+  max-width: 700px;
+  word-break: break-all;
+  line-height: 1.8;
+}
+.cmd .prompt { color: var(--gold); margin-right: 8px; }
+.cmd .comment { color: rgba(200,230,245,0.35); }
+
+/* ═══════════════════════════════════════════════
+   MODULE / FEATURE CARDS
+═══════════════════════════════════════════════ */
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin: 32px 0;
+  max-width: 900px;
+}
+.module-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 24px 28px;
+  position: relative;
+  transition: all 0.3s;
+  cursor: default;
+}
+.module-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+}
+.card-gold::before   { background: var(--gold); }
+.card-blue::before   { background: var(--blue); }
+.card-teal::before   { background: var(--teal); }
+.card-amber::before  { background: var(--amber); }
+.card-red::before    { background: var(--red); }
+.card-steel::before  { background: var(--steel); }
+.module-card:hover {
+  transform: translateX(4px);
+  box-shadow: var(--glow);
+  border-color: rgba(79,195,247,0.5);
+}
+.card-id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  opacity: 0.5;
+  margin-bottom: 6px;
+}
+.card-name {
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--gold);
+}
+.card-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(200,230,245,0.7);
+}
+
+/* ═══════════════════════════════════════════════
+   DEPS / TAG PILLS
+═══════════════════════════════════════════════ */
+.dep-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 28px;
+}
+.dep {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px 14px;
+  background: rgba(79,195,247,0.07);
+  border: 1px solid rgba(79,195,247,0.25);
+  color: var(--blue);
+  letter-spacing: 0.5px;
+}
+
+/* ═══════════════════════════════════════════════
+   FORMULA BOX
+═══════════════════════════════════════════════ */
+.formula-box {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,232,31,0.25);
+  border-left: 3px solid var(--gold);
+  padding: 16px 24px;
+  margin: 20px 0 28px;
+  max-width: 700px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: #86efac;
+  line-height: 1.9;
+}
+.formula-label {
+  font-family: var(--font-title);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--gold);
+  opacity: 0.6;
+  margin-bottom: 8px;
+}
+
+/* ═══════════════════════════════════════════════
+   ORNAMENT / FOOTER
+═══════════════════════════════════════════════ */
+.ornament {
+  text-align: center;
+  margin: 40px 0 20px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--gold);
+  opacity: 0.3;
+  letter-spacing: 6px;
+}
+.footer {
+  padding: 60px 80px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  position: relative;
+}
+.footer .footer-logo {
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--gold);
+  opacity: 0.5;
+  margin-bottom: 12px;
+  text-shadow: 0 0 20px rgba(255,232,31,0.3);
+}
+.footer p {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: rgba(200,230,245,0.3);
+  margin: 4px 0;
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════ CRAWL INTRO -->
+<div id="crawl-scene" onclick="skipCrawl()">
+  <div class="crawl-wrap">
+    <div class="crawl-logo">
+      <span class="ep">MANUALE OPERATIVO</span>
+      <span class="title-big">DOSIMETRIA<br>131</span>
+      <span class="subtitle">IPERTIROIDISMO</span>
+    </div>
+    <div class="crawl-body">
+      <p>In un laboratorio di Fisica Sanitaria non troppo lontano, un fisico medico deve calcolare con precisione galattica l'attività di Iodio-131 da somministrare per il trattamento dell'ipertiroidismo.</p>
+      <p>Il sistema DOSIMETRIA-131 trasforma dati morfologici tiroidei e misure di uptake in una dose terapeutica personalizzata, adattata al singolo paziente con la potenza del fitting Gauss-Newton.</p>
+      <p>Questo manuale guida l'Ufficiale Medico attraverso ogni fase — dalla creazione del caso al report di radioprotezione — con la precisione degna di un Jedi della Dosimetria.</p>
+      <p>Che la fisica sia con te.</p>
+    </div>
+  </div>
+  <span class="crawl-skip">[ CLICK PER SALTARE ]</span>
+</div>
+
+<!-- ══════════════════════════════ NAV -->
+<nav id="sidenav">
+  <div class="nav-brand">
+    <div class="brand-ep">MANUALE OPERATIVO</div>
+    <div class="brand-title">DOSIMETRIA<br>131 — ¹³¹I</div>
+  </div>
+
+  <div class="nav-section-label">Sistema</div>
+  <a href="#avvio">▸ Avvio</a>
+  <a href="#architettura">▸ Architettura</a>
+
+  <div class="nav-section-label">Workflow</div>
+  <a href="#paziente">▸ Dati Paziente</a>
+  <a href="#massa">▸ Massa Tiroidea</a>
+  <a href="#misure">▸ Misure di Uptake</a>
+  <a href="#fitting">▸ Fitting Curva</a>
+  <a href="#dose">▸ Calcolo Dose</a>
+
+  <div class="nav-section-label">Output</div>
+  <a href="#salvataggio">▸ Salvataggio</a>
+  <a href="#rp">▸ Radioprotezione</a>
+  <a href="#pazienti">▸ Gestione Pazienti</a>
+
+  <div class="nav-section-label">Tecnica</div>
+  <a href="#database">▸ Database</a>
+  <a href="#api">▸ API REST</a>
+  <a href="#riferimenti">▸ Riferimenti</a>
+</nav>
+
+<!-- ══════════════════════════════ CONTENT -->
+<div id="content">
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-badge">S.C. FISICA SANITARIA — A.O. ORDINE MAURIZIANO / A.S.L. TO3</div>
+    <h1>DOSIMETRIA<br>¹³¹I</h1>
+    <div class="subtitle">SISTEMA DI DOSIMETRIA PERSONALIZZATA — IPERTIROIDISMO</div>
+    <div class="hero-divider"></div>
+    <p class="intro">
+      Applicazione web per la gestione completa dei casi di ipertiroidismo trattati con
+      Iodio-131. Calcola la massa tiroidea da ecografia, fitta la curva di uptake con
+      metodo Gauss-Newton e determina l'attività terapeutica personalizzata con
+      la formula MIRD.
+    </p>
+    <div class="status-pills">
+      <span class="pill pill-gold">Bun.js + SQLite</span>
+      <span class="pill pill-blue">Vanilla JS · HTML5</span>
+      <span class="pill pill-teal">Gauss-Newton fit</span>
+      <span class="pill pill-amber">MIRD dosimetry</span>
+      <span class="pill pill-steel">Shabana 2006</span>
+      <span class="pill pill-red">D.Lgs. 101/2020</span>
+    </div>
+    <div class="scroll-down">▼ SCORRI PER IL MANUALE ▼</div>
+  </section>
+
+  <!-- ══════════ AVVIO -->
+  <section class="section" id="avvio">
+    <div class="section-tag">SISTEMA / INSTALLAZIONE</div>
+    <h2>01 — AVVIO DEL SISTEMA</h2>
+
+    <p>Il sistema richiede <span style="font-family:var(--font-mono);color:var(--blue)">Bun</span> come runtime server-side. Tutti i file devono trovarsi nella stessa cartella di lavoro.</p>
+
+    <h3>AVVIO SERVER</h3>
+    <div class="cmd">
+      <span class="prompt">$</span>bun server.js
+    </div>
+    <p>Aprire il browser e navigare a:</p>
+    <div class="cmd">http://localhost:3000</div>
+
+    <h3>FILE RICHIESTI</h3>
+    <div class="cmd">
+      server.js &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># entrypoint server Bun</span><br>
+      dosimetria.db &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># database SQLite pazienti</span><br>
+      schema.sql &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># schema tabelle (auto-applicato)</span><br>
+      index.html &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># scheda dosimetrica principale</span><br>
+      patients.html &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># gestione pazienti</span><br>
+      Radioprotezione.html <span class="comment"># istruzioni RP per il paziente</span><br>
+      script.js &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># logica calcoli dosimetrici</span><br>
+      api-client.js &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># client API REST</span><br>
+      patients.js &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># logica pagina pazienti</span><br>
+      patients-modal.js &nbsp;<span class="comment"># modale selezione paziente</span><br>
+      style.css &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># stili interfaccia</span><br>
+      logo-sanluigi.png &nbsp;<span class="comment"># logo S. Luigi Gonzaga</span><br>
+      logo-mauriziano.jpg &nbsp;<span class="comment"># logo A.O. Mauriziano</span><br>
+      header_san_luigi.png <span class="comment"># header stampa RP</span>
+    </div>
+
+    <div class="callout callout-info">
+      <strong>ℹ  DATABASE AUTO-INIZIALIZZATO</strong>
+      Alla prima esecuzione, se <code style="font-family:var(--font-mono);color:var(--blue)">dosimetria.db</code> non esiste, il server lo crea e applica automaticamente <code style="font-family:var(--font-mono);color:var(--blue)">schema.sql</code>.
+    </div>
+
+    <div class="callout callout-warn">
+      <strong>⚠  NESSUNA DIPENDENZA ESTERNA CDN</strong>
+      Il sistema è progettato per girare su rete ospedaliera senza accesso internet. Non vengono caricati font, librerie o risorse esterne.
+    </div>
+  </section>
+
+  <!-- ══════════ ARCHITETTURA -->
+  <section class="section" id="architettura">
+    <div class="section-tag">SISTEMA / ARCHITETTURA</div>
+    <h2>02 — ARCHITETTURA DEL SISTEMA</h2>
+
+    <p>Il sistema è strutturato come applicazione web multi-pagina con backend REST in Bun e frontend in JavaScript puro.</p>
+
+    <div class="module-grid">
+      <div class="module-card card-gold">
+        <div class="card-id">PAGINA PRINCIPALE</div>
+        <div class="card-name">index.html</div>
+        <div class="card-desc">Scheda dosimetrica completa: dati paziente, assi tiroidei, misure uptake, fitting, calcolo attività e dose.</div>
+      </div>
+      <div class="module-card card-blue">
+        <div class="card-id">ARCHIVIO PAZIENTI</div>
+        <div class="card-name">patients.html</div>
+        <div class="card-desc">Lista tabellare di tutti i casi con ricerca live, statistiche e azioni apri/elimina.</div>
+      </div>
+      <div class="module-card card-teal">
+        <div class="card-id">OUTPUT CLINICO</div>
+        <div class="card-name">Radioprotezione.html</div>
+        <div class="card-desc">Istruzioni RP stampabili per il paziente, con numero di giorni calcolato automaticamente.</div>
+      </div>
+      <div class="module-card card-amber">
+        <div class="card-id">DOCUMENTAZIONE</div>
+        <div class="card-name">fisica_e_biologia.html</div>
+        <div class="card-desc">Fondamenti fisici e biologici del modello dosimetrico, formule e riferimenti scientifici.</div>
+      </div>
+    </div>
+
+    <h3>STACK TECNOLOGICO</h3>
+    <table class="hu-table">
+      <thead>
+        <tr><th>COMPONENTE</th><th>TECNOLOGIA</th><th>RUOLO</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Runtime</td><td>Bun.js</td><td>Server HTTP + SQLite nativo</td></tr>
+        <tr><td>Database</td><td>SQLite3</td><td>Persistenza pazienti, misure, risultati</td></tr>
+        <tr><td>Frontend</td><td>Vanilla JS / HTML5</td><td>Nessuna dipendenza esterna</td></tr>
+        <tr><td>Stili</td><td>CSS custom properties</td><td>Tema scuro/chiaro con variabili</td></tr>
+        <tr><td>Grafico</td><td>SVG puro generato via JS</td><td>Curva uptake-tempo con fitting</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ══════════ DATI PAZIENTE -->
+  <section class="section" id="paziente">
+    <div class="section-tag">WORKFLOW / PASSO 1</div>
+    <h2>03 — DATI PAZIENTE</h2>
+
+    <p>Ogni caso dosimetrico inizia con la registrazione dell'anagrafica e della configurazione clinica.</p>
+
+    <h3>CREARE UN NUOVO CASO</h3>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="step-num">①</div>
+        <div class="step-body">
+          <div class="step-title">APERTURA MODALE PAZIENTI</div>
+          <p>Cliccare <strong style="color:var(--gold)">📋 Carica caso</strong> nella sezione Configurazione sistema. Si apre la modale con la lista dei casi esistenti.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">②</div>
+        <div class="step-body">
+          <div class="step-title">NUOVO CASO</div>
+          <p>Cliccare <strong style="color:var(--gold)">➕ Nuovo caso</strong> per aprire una scheda vuota. In alternativa, navigare direttamente su <code style="font-family:var(--font-mono);color:var(--blue)">patients.html</code>.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">③</div>
+        <div class="step-body">
+          <div class="step-title">COMPILAZIONE ANAGRAFICA</div>
+          <p>Inserire: <strong>ID paziente</strong> (codice ospedaliero, deve essere univoco), <strong>Cognome</strong>, <strong>Nome</strong>, <strong>Data di nascita</strong>.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">④</div>
+        <div class="step-body">
+          <div class="step-title">CONFIGURAZIONE CASO</div>
+          <p>Selezionare la <strong>Patologia</strong> (Basedow 2 lobi / Nodulo 1 lobo), l'<strong>unità di misura</strong> degli assi (mm o cm) e il <strong>metodo di calcolo massa</strong> (Gold standard 3D o Empirico vintage).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout-warn">
+      <strong>⚠  ID PAZIENTE UNIVOCO</strong>
+      Il campo <code style="font-family:var(--font-mono);color:var(--blue)">patient_id</code> ha vincolo UNIQUE nel database. Il server restituisce errore HTTP 409 se si tenta di creare un duplicato.
+    </div>
+  </section>
+
+  <!-- ══════════ MASSA TIROIDEA -->
+  <section class="section" id="massa">
+    <div class="section-tag">WORKFLOW / PASSO 2</div>
+    <h2>04 — MASSA TIROIDEA</h2>
+
+    <p>Il sistema calcola la massa tiroidea dagli assi ecografici con due metodi alternativi, selezionabili dal toggle nella sezione Configurazione sistema.</p>
+
+    <h3>METODO GOLD STANDARD (3D)</h3>
+    <p>Formula ellissoide a tre assi — Shabana et al., AJR 2006.</p>
+
+    <div class="formula-box">
+      <div class="formula-label">FORMULA GOLD STANDARD</div>
+      V [mL] = (π/6) × L × W × D × 0.529<br>
+      m [g]  = V × ρ &nbsp;&nbsp; con ρ = 1.05 g/mL
+    </div>
+
+    <table class="hu-table">
+      <thead>
+        <tr><th>CAMPO</th><th>SIGNIFICATO</th><th>UNITÀ</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>L</td><td>Asse craniocaudale</td><td>cm (o mm, conv. automatica)</td></tr>
+        <tr><td>W</td><td>Asse laterolaterale</td><td>cm (o mm)</td></tr>
+        <tr><td>D</td><td>Asse sagittale (profondità)</td><td>cm (o mm) — se omesso: D = W</td></tr>
+      </tbody>
+    </table>
+
+    <h3>METODO EMPIRICO (VINTAGE)</h3>
+    <p>Formula da area misurata su scintigrafia planare — Dottorini et al., AIMN/SIE/AIFM 2005.</p>
+
+    <div class="formula-box">
+      <div class="formula-label">FORMULA EMPIRICA (DOTTORINI)</div>
+      m [g] = (L_dx × Area_dx + L_sin × Area_sin) × 0.321 / 1000
+    </div>
+
+    <p>Con questo metodo vengono mostrati i campi <strong style="color:var(--amber)">📐 Area misurata su scintigrafia</strong> per ciascun lobo.</p>
+
+    <h3>VALIDAZIONE AREA</h3>
+    <p>Il sistema confronta l'area inserita con l'area teorica calcolata dagli assi (π × L × W / 4) e colora il campo di conseguenza:</p>
+
+    <table class="hu-table">
+      <thead>
+        <tr><th>COLORE</th><th>DIFFERENZA %</th><th>SIGNIFICATO</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="tol-pass">Verde</td><td>≤ 10%</td><td class="tol-pass">Ottima congruenza tra area misurata e assi ecografici</td></tr>
+        <tr><td class="tol-note">Giallo</td><td>10–20%</td><td class="tol-note">Discrepanza accettabile — verificare le misure</td></tr>
+        <tr><td class="tol-warn">Rosso</td><td>&gt; 20%</td><td class="tol-warn">Discrepanza elevata — ricontrollare scintigrafia vs eco</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info">
+      <strong>ℹ  ENTRAMBI I METODI CALCOLATI IN PARALLELO</strong>
+      Il sistema calcola e mostra sempre entrambe le stime di massa (Gold e Vintage) nel campo di riepilogo, indipendentemente dal metodo attivo. Il metodo attivo è quello usato nel calcolo dell'attività terapeutica.
+    </div>
+
+    <div class="callout callout-gold">
+      <strong>✦  CAMBIA METODO IN QUALSIASI MOMENTO</strong>
+      Cambiando il toggle del metodo a fitting già eseguito, il sistema ricalcola automaticamente l'attività suggerita e la dose assorbita con la nuova massa.
+    </div>
+  </section>
+
+  <!-- ══════════ MISURE -->
+  <section class="section" id="misure">
+    <div class="section-tag">WORKFLOW / PASSO 3</div>
+    <h2>05 — MISURE DI UPTAKE</h2>
+
+    <p>La tabella misure raccoglie i conteggi scintigrafici sulla tiroide e sullo standard di riferimento in più tempi post-somministrazione. Sono necessarie <strong>almeno 3 misure</strong> per il fitting.</p>
+
+    <h3>SOMMINISTRAZIONE PER DOSIMETRIA</h3>
+    <p>Prima di inserire le misure, compilare la sezione <strong>Somministrazione</strong>:</p>
+    <table class="hu-table">
+      <thead>
+        <tr><th>CAMPO</th><th>SIGNIFICATO</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Attività [MBq]</td><td>Attività del tracciante somministrato per la dosimetria previsionale</td></tr>
+        <tr><td>Data/ora</td><td>Timestamp preciso della somministrazione — è il tempo zero t₀</td></tr>
+      </tbody>
+    </table>
+
+    <h3>STRUTTURA TABELLA MISURE</h3>
+    <table class="hu-table">
+      <thead>
+        <tr><th>COLONNA</th><th>CONTENUTO</th><th>NOTE</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Tempo ROI</td><td>Data/ora misura su target (tiroide)</td><td>Usato per calcolare Δt da t₀</td></tr>
+        <tr><td>Conteggi target</td><td>Conteggi netti sulla ROI tiroidea</td><td>Obbligatorio</td></tr>
+        <tr><td>Fondo ROI</td><td>Background intorno alla ROI</td><td>Opzionale — default: 0</td></tr>
+        <tr><td>Tempo STD</td><td>Data/ora misura sullo standard</td><td>Opzionale</td></tr>
+        <tr><td>Conteggi STD</td><td>Conteggi dello standard di riferimento</td><td>Usato per normalizzazione</td></tr>
+        <tr><td>Fondo STD</td><td>Background standard</td><td>Opzionale — default: 0</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info">
+      <strong>ℹ  AGGIUNTA RIGHE</strong>
+      Cliccare <strong>➕ Aggiungi Misure</strong> per aggiungere una nuova riga. Le righe senza almeno tempo ROI e conteggi target non vengono salvate nel database.
+    </div>
+  </section>
+
+  <!-- ══════════ FITTING -->
+  <section class="section" id="fitting">
+    <div class="section-tag">WORKFLOW / PASSO 4</div>
+    <h2>06 — FITTING DELLA CURVA</h2>
+
+    <p>Cliccando <strong style="color:var(--gold)">Fitta curva</strong> il sistema esegue l'ottimizzazione Gauss-Newton sul modello bicompartimentale di uptake-decadimento del ¹³¹I.</p>
+
+    <h3>MODELLO CINETICO</h3>
+
+    <div class="formula-box">
+      <div class="formula-label">MODELLO UPTAKE-DECADIMENTO ¹³¹I</div>
+      U(t) = Umax × [e^(−λ_eff × t) − e^(−λ_up × t)]<br><br>
+      λ_eff = ln(2) / Teff &nbsp;&nbsp;&nbsp;<span class="comment"># decadimento effettivo</span><br>
+      λ_up  = ln(2) / Tup  &nbsp;&nbsp;&nbsp;<span class="comment"># uptake (captazione)</span><br>
+      T½_fis = 8.04 giorni = 192.96 h
+    </div>
+
+    <h3>PARAMETRI RISULTANTI</h3>
+    <table class="hu-table">
+      <thead>
+        <tr><th>PARAMETRO</th><th>DESCRIZIONE</th><th>UNITÀ</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Umax</td><td>Uptake massimo stimato</td><td>adimensionale (0–1)</td></tr>
+        <tr><td>Tmax [h]</td><td>Tempo al picco di uptake da t₀</td><td>ore</td></tr>
+        <tr><td>Teff [h]</td><td>Emivita effettiva nella tiroide</td><td>ore</td></tr>
+        <tr><td>TIA [h]</td><td>Time-Integrated Activity frazionale (area curva)</td><td>ore</td></tr>
+      </tbody>
+    </table>
+
+    <p>Il <strong>grafico uptake-tempo</strong> visualizza la curva fittata sovrapposta ai punti sperimentali. Verificare visivamente che il fitting sia fisicamente plausibile (picco entro 24–48h, decadimento coerente con Teff).</p>
+
+    <div class="callout callout-warn">
+      <strong>⚠  FITTING NON CONVERGENTE</strong>
+      Se i punti sperimentali sono troppo sparsi o le misure iniziali sono incomplete, il fitting può produrre parametri non fisici (Umax &gt; 1, Teff &lt; 0). Verificare la coerenza dei dati prima di procedere al calcolo.
+    </div>
+  </section>
+
+  <!-- ══════════ DOSE -->
+  <section class="section" id="dose">
+    <div class="section-tag">WORKFLOW / PASSO 5</div>
+    <h2>07 — CALCOLO DOSE E ATTIVITÀ</h2>
+
+    <h3>ATTIVITÀ TERAPEUTICA SUGGERITA</h3>
+    <p>Inserire la <strong>dose target [Gy]</strong> desiderata e cliccare <strong style="color:var(--gold)">Calcola attività</strong>.</p>
+
+    <div class="formula-box">
+      <div class="formula-label">FORMULA MIRD — ATTIVITÀ SUGGERITA</div>
+      A_sugg [MBq] = (D_target [Gy] × m [g]) / (TIA [h] × S_factor)<br><br>
+      <span class="comment"># S_factor dipende dalla formula e dal metodo massa attivo</span>
+    </div>
+
+    <p>Il sistema mostra automaticamente la formula utilizzata sia in notazione simbolica sia con i valori numerici sostituiti, permettendo verifica immediata del calcolo.</p>
+
+    <div class="callout callout-info">
+      <strong>ℹ  RILEVAMENTO AUTOMATICO PATOLOGIA</strong>
+      Il sistema desume la patologia dagli assi inseriti: se sono compilati entrambi i lobi → Basedow; se solo uno → Nodulo. L'etichetta "Patologia stimata" si aggiorna in tempo reale.
+    </div>
+
+    <h3>DOSE ASSORBITA RISULTANTE</h3>
+    <p>Dopo aver deciso l'attività da somministrare, verificare la dose assorbita risultante:</p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="step-num">①</div>
+        <div class="step-body">
+          <div class="step-title">INSERIRE ATTIVITÀ SOMMINISTRATA</div>
+          <p>Nel campo <strong style="color:var(--gold)">Attività somministrata [MBq]</strong> inserire l'attività che si intende somministrare (o quella effettivamente somministrata dopo la terapia).</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">②</div>
+        <div class="step-body">
+          <div class="step-title">CALCOLA DOSE</div>
+          <p>Cliccare <strong style="color:var(--gold)">Calcola dose</strong>. Il sistema mostra la <strong>dose stimata [Gy]</strong> risultante da quell'attività su quel paziente specifico.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">③</div>
+        <div class="step-body">
+          <div class="step-title">REGISTRO CLINICO</div>
+          <p>Il valore di attività somministrata viene salvato nel database insieme alla dose calcolata come documentazione dell'atto clinico.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout-gold">
+      <strong>✦  AGGIORNAMENTO AUTOMATICO AL CAMBIO METODO MASSA</strong>
+      Modificando il toggle Gold ↔ Vintage dopo il fitting, il sistema ricalcola istantaneamente sia l'attività suggerita sia la dose assorbita con la nuova massa.
+    </div>
+  </section>
+
+  <!-- ══════════ SALVATAGGIO -->
+  <section class="section" id="salvataggio">
+    <div class="section-tag">OUTPUT / SALVATAGGIO</div>
+    <h2>08 — SALVATAGGIO E REPORT</h2>
+
+    <h3>SALVATAGGIO CASO</h3>
+    <p>Cliccare <strong style="color:var(--gold)">💾 Salva caso</strong>. Il sistema salva in cascata:</p>
+
+    <table class="hu-table">
+      <thead>
+        <tr><th>ENTITÀ</th><th>TABELLA DB</th><th>CONDIZIONE</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Dati anagrafici e configurazione</td><td>patients</td><td>Sempre</td></tr>
+        <tr><td>Assi tiroidei e aree</td><td>patients</td><td>Sempre</td></tr>
+        <tr><td>Misure di uptake</td><td>measurements</td><td>Righe con almeno tempo + conteggi target</td></tr>
+        <tr><td>Parametri dosimetrici</td><td>dosimetry_results</td><td>Solo se fitting eseguito</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info">
+      <strong>ℹ  AGGIORNAMENTO URL AUTOMATICO</strong>
+      Al primo salvataggio di un nuovo caso, l'URL viene aggiornato a <code style="font-family:var(--font-mono);color:var(--blue)">/?patient_id=N</code>. I salvataggi successivi aggiornano i dati esistenti senza creare duplicati.
+    </div>
+
+    <h3>GENERAZIONE REPORT</h3>
+    <p>Cliccare <strong style="color:var(--gold)">🧾 Genera report</strong> per aprire il report clinico con i parametri dosimetrici del caso corrente, pronto per la stampa.</p>
+  </section>
+
+  <!-- ══════════ RADIOPROTEZIONE -->
+  <section class="section" id="rp">
+    <div class="section-tag">OUTPUT / CLINICO</div>
+    <h2>09 — RADIOPROTEZIONE</h2>
+
+    <p>Al termine del calcolo, il sistema genera automaticamente le istruzioni di radioprotezione personalizzate per il paziente in base all'attività somministrata.</p>
+
+    <h3>GENERAZIONE ISTRUZIONI</h3>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="step-num">①</div>
+        <div class="step-body">
+          <div class="step-title">INSERIRE ATTIVITÀ SOMMINISTRATA</div>
+          <p>Il calcolo dei giorni usa il campo <strong style="color:var(--gold)">Attività somministrata [MBq]</strong> — il valore reale dell'atto terapeutico.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">②</div>
+        <div class="step-body">
+          <div class="step-title">CLICCARE "📄 GENERA ISTRUZIONI RP"</div>
+          <p>Si apre <code style="font-family:var(--font-mono);color:var(--blue)">Radioprotezione.html</code> in una nuova scheda con il numero di giorni calcolato automaticamente e inserito nel testo.</p>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">③</div>
+        <div class="step-body">
+          <div class="step-title">STAMPA E CONSEGNA</div>
+          <p>Cliccare <strong style="color:var(--gold)">🖨️ Stampa</strong> per stampare il documento da consegnare al paziente. Il pulsante toolbar non viene stampato.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>FORMULA CALCOLO GIORNI</h3>
+    <div class="formula-box">
+      <div class="formula-label">FORMULA EMPIRICA GIORNI RP</div>
+      giorni = 0.00318 × [ln(A_MBq)]^4.641<br>
+      <span class="comment"># arrotondamento per eccesso (criterio conservativo)</span>
+    </div>
+
+    <table class="hu-table">
+      <thead>
+        <tr><th>ATTIVITÀ [MBq]</th><th>GIORNI RP STIMATI</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>400 MBq</td><td>~ 10 giorni</td></tr>
+        <tr><td>600 MBq</td><td>~ 14 giorni</td></tr>
+        <tr><td>800 MBq</td><td>~ 18 giorni</td></tr>
+        <tr><td>1000 MBq</td><td>~ 21 giorni</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info">
+      <strong>ℹ  CONTENUTO DEL DOCUMENTO RP</strong>
+      Il documento include norme su: distanza da familiari e colleghi, contatto con minori e donne incinte, partner, allattamento, igiene bagno, lavoro, trasporti, visite. Riferimento normativo: D.Lgs. 101/2020.
+    </div>
+  </section>
+
+  <!-- ══════════ GESTIONE PAZIENTI -->
+  <section class="section" id="pazienti">
+    <div class="section-tag">OUTPUT / ARCHIVIO</div>
+    <h2>10 — GESTIONE PAZIENTI</h2>
+
+    <p>La pagina <code style="font-family:var(--font-mono);color:var(--blue)">patients.html</code> offre una vista tabellare di tutti i casi con ricerca in tempo reale e statistiche aggregate.</p>
+
+    <h3>ACCESSO ALL'ARCHIVIO</h3>
+    <div class="dep-list">
+      <span class="dep">http://localhost:3000/patients.html</span>
+      <span class="dep">Oppure: 📋 Carica caso → modale inline</span>
+    </div>
+
+    <h3>STATI DEI CASI</h3>
+    <table class="hu-table">
+      <thead>
+        <tr><th>STATO</th><th>CRITERIO</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>🔴 In acquisizione</td><td>Meno di 3 misure registrate</td></tr>
+        <tr><td>🟡 Pronto (da fittare)</td><td>3+ misure presenti, fitting non ancora eseguito</td></tr>
+        <tr><td>🟢 Completo</td><td>3+ misure + risultati dosimetrici salvati</td></tr>
+      </tbody>
+    </table>
+
+    <h3>FUNZIONALITÀ</h3>
+    <table class="hu-table">
+      <thead>
+        <tr><th>FUNZIONE</th><th>DESCRIZIONE</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Ricerca live</td><td>Filtra per ID, cognome o nome mentre si digita</td></tr>
+        <tr><td>Statistiche</td><td>Contatori: totale / completi / in lavorazione</td></tr>
+        <tr><td>Apri</td><td>Carica il caso in index.html con URL ?patient_id=N</td></tr>
+        <tr><td class="tol-warn">Elimina</td><td>Rimuove paziente e tutte le misure (CASCADE DELETE)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-warn">
+      <strong>⚠  ELIMINAZIONE IRREVERSIBILE</strong>
+      L'eliminazione di un paziente rimuove in cascata tutte le misure e i risultati dosimetrici associati. L'operazione richiede conferma esplicita ma non è annullabile.
+    </div>
+  </section>
+
+  <!-- ══════════ DATABASE -->
+  <section class="section" id="database">
+    <div class="section-tag">TECNICA / DATABASE</div>
+    <h2>11 — STRUTTURA DATABASE</h2>
+
+    <p>Il database SQLite contiene tre tabelle collegate da foreign key con CASCADE DELETE.</p>
+
+    <h3>TABELLA: patients</h3>
+    <table class="hu-table">
+      <thead>
+        <tr><th>CAMPO</th><th>TIPO</th><th>CONTENUTO</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>id</td><td>INTEGER PK</td><td>Chiave primaria autoincrementale</td></tr>
+        <tr><td>patient_id</td><td>TEXT UNIQUE</td><td>ID ospedaliero</td></tr>
+        <tr><td>cognome, nome</td><td>TEXT</td><td>Dati anagrafici</td></tr>
+        <tr><td>data_nascita</td><td>TEXT</td><td>Formato ISO: YYYY-MM-DD</td></tr>
+        <tr><td>patologia</td><td>TEXT</td><td>basedow | nodulo</td></tr>
+        <tr><td>axis_unit</td><td>TEXT</td><td>mm | cm</td></tr>
+        <tr><td>mass_method</td><td>TEXT</td><td>gold | vintage</td></tr>
+        <tr><td>L_R, W_R, D_R, area_R</td><td>REAL</td><td>Assi + area lobo destro (in cm nel DB)</td></tr>
+        <tr><td>L_L, W_L, D_L, area_L</td><td>REAL</td><td>Assi + area lobo sinistro</td></tr>
+        <tr><td>attivita_admin_MBq</td><td>REAL</td><td>Attività per dosimetria previsionale</td></tr>
+        <tr><td>data_ora_admin</td><td>TEXT</td><td>Timestamp somministrazione tracciante</td></tr>
+      </tbody>
+    </table>
+
+    <h3>TABELLA: measurements</h3>
+    <table class="hu-table">
+      <thead>
+        <tr><th>CAMPO</th><th>CONTENUTO</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>patient_id (FK)</td><td>Riferimento patients.id — CASCADE DELETE</td></tr>
+        <tr><td>tempo_roi / tempo_std</td><td>Timestamp misure (datetime-local)</td></tr>
+        <tr><td>conteggi_target</td><td>Conteggi ROI tiroide</td></tr>
+        <tr><td>fondo_roi</td><td>Background ROI</td></tr>
+        <tr><td>conteggi_std</td><td>Conteggi standard</td></tr>
+        <tr><td>fondo_std</td><td>Background standard</td></tr>
+      </tbody>
+    </table>
+
+    <h3>TABELLA: dosimetry_results</h3>
+    <table class="hu-table">
+      <thead>
+        <tr><th>CAMPO</th><th>CONTENUTO</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>patient_id (FK UNIQUE)</td><td>Un solo record per paziente — aggiornato ad ogni salvataggio</td></tr>
+        <tr><td>Umax, Teff, TIA</td><td>Parametri fittati</td></tr>
+        <tr><td>massa_gold_g, massa_vintage_g</td><td>Entrambe le stime di massa calcolate</td></tr>
+        <tr><td>dose_target_Gy</td><td>Dose target impostata dall'operatore</td></tr>
+        <tr><td>attivita_suggerita_MBq</td><td>Attività raccomandata dal calcolo</td></tr>
+        <tr><td>attivita_somministrata_MBq</td><td>Attività realmente somministrata</td></tr>
+        <tr><td>dose_calcolata_Gy</td><td>Dose risultante effettiva</td></tr>
+        <tr><td>formula_simbolica / formula_numerica</td><td>Formula usata — documentazione audit</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ══════════ API -->
+  <section class="section" id="api">
+    <div class="section-tag">TECNICA / API REST</div>
+    <h2>12 — API REST</h2>
+
+    <p>Il server espone le seguenti rotte HTTP, tutte con risposta JSON. Utilizzate da <code style="font-family:var(--font-mono);color:var(--blue)">api-client.js</code>.</p>
+
+    <table class="hu-table">
+      <thead>
+        <tr><th>METODO</th><th>ROTTA</th><th>FUNZIONE</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>GET</td><td>/api/patients</td><td>Lista tutti i pazienti con conteggio misure</td></tr>
+        <tr><td>GET</td><td>/api/patients/:id</td><td>Dettaglio paziente + misure + dosimetria</td></tr>
+        <tr><td>POST</td><td>/api/patients</td><td>Crea nuovo paziente</td></tr>
+        <tr><td>PUT</td><td>/api/patients/:id</td><td>Aggiorna dati paziente</td></tr>
+        <tr><td>DELETE</td><td>/api/patients/:id</td><td>Elimina paziente e dati correlati</td></tr>
+        <tr><td>POST</td><td>/api/patients/:id/measurements</td><td>Aggiunge una misura</td></tr>
+        <tr><td>PUT</td><td>/api/patients/:id/dosimetry</td><td>Salva/aggiorna risultati dosimetrici</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info">
+      <strong>ℹ  FORMATO ERRORI</strong>
+      In caso di errore le API restituiscono <code style="font-family:var(--font-mono);color:var(--blue)">{ "error": "messaggio" }</code> con codice HTTP appropriato (400, 409, 404, 500).
+    </div>
+  </section>
+
+  <!-- ══════════ RIFERIMENTI -->
+  <section class="section" id="riferimenti">
+    <div class="section-tag">NORMATIVA / FISICA</div>
+    <h2>13 — RIFERIMENTI SCIENTIFICI</h2>
+
+    <div class="dep-list">
+      <span class="dep">Shabana et al., AJR 2006 — Ellissoide 3D tiroide</span>
+      <span class="dep">Dottorini et al., AIMN/SIE/AIFM 2005 — Formula empirica</span>
+      <span class="dep">MIRD Method — Medical Internal Radiation Dose</span>
+      <span class="dep">D.Lgs. 101/2020 — Normativa RP italiana</span>
+      <span class="dep">EANM 2023 Guidelines — Dosimetria ¹³¹I</span>
+    </div>
+
+    <h3>COSTANTI FISICHE DEL SISTEMA</h3>
+    <table class="hu-table">
+      <thead>
+        <tr><th>PARAMETRO</th><th>VALORE</th><th>FONTE</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>T½ fisico ¹³¹I</td><td>8.04 giorni = 192.96 ore</td><td>IAEA Nuclear Data</td></tr>
+        <tr><td>Densità tessuto tiroideo</td><td>1.05 g/mL</td><td>Range letteratura: 1.05–1.17</td></tr>
+        <tr><td>Fattore ellissoide (Shabana)</td><td>0.529</td><td>Shabana et al., AJR 2006 pag. 22</td></tr>
+        <tr><td>Fattore Dottorini</td><td>0.321 / 1000</td><td>AIMN/SIE/AIFM 2005, Allegato 3</td></tr>
+        <tr><td>Fattore ellissoide alternativo (π/6)</td><td>≈ 0.524</td><td>Formula geometrica standard</td></tr>
+        <tr><td>Coefficiente formula RP: A</td><td>0.00318</td><td>Fit empirico da dati clinici interni</td></tr>
+        <tr><td>Coefficiente formula RP: B</td><td>4.641</td><td>Fit empirico da dati clinici interni</td></tr>
+      </tbody>
+    </table>
+
+    <div class="ornament">— ✦ — FINE MANUALE — ✦ —</div>
+  </section>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-logo">DOSIMETRIA-131</div>
+    <p>S.C. INTERAZIENDALE DI FISICA SANITARIA</p>
+    <p>A.O. ORDINE MAURIZIANO / A.S.L. TO3 — TORINO</p>
+    <p style="margin-top:16px">MAY THE PHYSICS BE WITH YOU</p>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+// ── NAV ACTIVE STATE ──────────────────────────────────────
+const sections = document.querySelectorAll('.section, .hero');
+const navLinks  = document.querySelectorAll('#sidenav a');
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const id = e.target.id;
+      const link = document.querySelector(`#sidenav a[href="#${id}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, { threshold: 0.3 });
+
+sections.forEach(s => obs.observe(s));
+
+// ── CRAWL ─────────────────────────────────────────────────
+function skipCrawl() {
+  const scene = document.getElementById('crawl-scene');
+  scene.classList.add('hidden');
+  setTimeout(() => scene.style.display = 'none', 900);
+}
+
+setTimeout(skipCrawl, 42000);
+
+// ── SCROLL REVEAL ─────────────────────────────────────────
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.style.opacity = '1';
+      e.target.style.transform = 'translateY(0)';
+    }
+  });
+}, { threshold: 0.08 });
+
+document.querySelectorAll('.module-card, .flow-step, .callout').forEach(el => {
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(16px)';
+  el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+  revealObs.observe(el);
+});
+</script>
+</body>
+</html>
