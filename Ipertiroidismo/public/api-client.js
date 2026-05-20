@@ -13,6 +13,7 @@ const API_BASE = "/api";
 
 let CURRENT_PATIENT_ID = null;  // ID database del paziente corrente
 let IS_NEW_CASE = true;          // Flag nuovo caso vs modifica esistente
+let LAST_UPDATED_AT = null;      // Timestamp ultimo aggiornamento (per conflitti multi-utente)
 
 /**
  * Inizializza applicazione
@@ -59,7 +60,7 @@ async function loadCase(id) {
     console.log("[loadCase] Dati ricevuti:", data);
     
     populateForm(data);
-    
+    LAST_UPDATED_AT = data.patient.updated_at;
   } catch (error) {
     console.error("[loadCase] Errore:", error);
     alert("Errore nel caricamento del caso");
@@ -254,6 +255,24 @@ async function createPatient(patientData, measurementsData) {
  * Aggiorna paziente esistente
  */
 async function updatePatient(id, patientData, measurementsData) {
+  // Controllo conflitti: verifica se qualcun altro ha modificato il paziente
+  if (LAST_UPDATED_AT) {
+    const checkResponse = await fetch(`${API_BASE}/patients/${id}`);
+    if (checkResponse.ok) {
+      const current = await checkResponse.json();
+      if (current.patient.updated_at !== LAST_UPDATED_AT) {
+        const overwrite = confirm(
+          "⚠️ ATTENZIONE: questo paziente è stato modificato da un altro utente.\n\n" +
+          `Ultimo aggiornamento: ${current.patient.updated_at}\n\n` +
+          "Vuoi sovrascrivere le modifiche dell'altro utente?"
+        );
+        if (!overwrite) {
+          throw new Error("Salvataggio annullato dall'utente (conflitto)");
+        }
+      }
+    }
+  }
+
   // Aggiorna dati paziente
   const response = await fetch(`${API_BASE}/patients/${id}`, {
     method: "PUT",
@@ -265,6 +284,13 @@ async function updatePatient(id, patientData, measurementsData) {
     throw new Error(`HTTP ${response.status}`);
   }
   
+  // Aggiorna timestamp locale
+  const refreshed = await fetch(`${API_BASE}/patients/${id}`);
+  if (refreshed.ok) {
+    const data = await refreshed.json();
+    LAST_UPDATED_AT = data.patient.updated_at;
+  }
+
   console.log(`[updatePatient] Paziente ${id} aggiornato`);
   
   // Salva nuove misure

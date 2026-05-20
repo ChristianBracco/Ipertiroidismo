@@ -46,10 +46,26 @@ if not exist R:\server.js (
 echo 🚀 Avvio server...
 start "" /D "R:\" R:\bun.exe run R:\server.js
 
-timeout /t 2 >nul
+timeout /t 3 >nul
 
 echo 🌐 Apro la pagina web...
 start "" "http://localhost:3000"
 
-echo 🟢 Server in esecuzione e pagina aperta.
+echo.
+echo ============================================
+echo   SERVER ATTIVO - ACCESSO MULTI-UTENTE
+echo ============================================
+echo.
+echo Da questa macchina: http://localhost:3000
+echo.
+echo Da altre postazioni in rete:
+for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do (
+    echo   http://%%a:3000
+)
+echo.
+echo ============================================
+echo NON CHIUDERE QUESTA FINESTRA
+echo Il server resta attivo per tutti gli utenti
+echo ============================================
+echo.
 pause

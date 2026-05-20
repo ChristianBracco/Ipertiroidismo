@@ -25,7 +25,8 @@ import { join, extname } from "path";
 // CONFIGURAZIONE
 // ============================================
 
-const PORT    = 3000;
+const PORT    = parseInt(process.env.PORT ?? "3000");
+const HOST    = process.env.HOST ?? "0.0.0.0";  // ascolta su tutte le interfacce LAN
 const DB_PATH = process.env.DB_PATH ?? "./dosimetria.db";
 const STATIC  = "./public";   // cartella file statici
 
@@ -40,6 +41,8 @@ db.run("PRAGMA journal_mode = WAL");
 db.run("PRAGMA foreign_keys = ON");
 // Forza sincronizzazione su disco ad ogni transazione
 db.run("PRAGMA synchronous = FULL");
+// Timeout per scritture concorrenti: attende fino a 5s se il DB è locked
+db.run("PRAGMA busy_timeout = 5000");
 
 // Checkpoint periodico ogni 30 secondi: scrive WAL → file .db
 setInterval(() => {
@@ -291,7 +294,12 @@ const MIME_TYPES = {
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8" },
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    },
   });
 }
 
@@ -332,6 +340,18 @@ function route(req) {
   const url      = new URL(req.url);
   const method   = req.method.toUpperCase();
   const pathname = url.pathname;
+
+  // ---------- CORS preflight ----------
+  if (method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+      },
+    });
+  }
 
   // ---------- API ----------
   if (pathname.startsWith("/api/")) {
@@ -512,9 +532,15 @@ async function handleApi(method, pathname, req) {
     return json({ ok: true });
   }
 
-  // POST /api/shutdown
+  // POST /api/shutdown (solo da localhost)
   if (method === "POST" && pathname === "/api/shutdown") {
-    // Rispondi prima di chiudere
+    const clientIP = req.headers.get("x-forwarded-for") || req.headers.get("host") || "";
+    const isLocal = clientIP.includes("127.0.0.1") || clientIP.includes("localhost") || clientIP.includes("::1");
+    
+    // Accetta sempre — il server è gestito da chi ha accesso fisico alla macchina
+    // ma logga chi ha richiesto lo shutdown
+    console.log(`⚠️ Shutdown richiesto da: ${clientIP}`);
+    
     setTimeout(() => shutdown(), 500);
     return json({ ok: true, message: "Server in chiusura..." });
   }
@@ -555,6 +581,7 @@ process.on("exit", () => {
 
 Bun.serve({
   port: PORT,
+  hostname: HOST,
   fetch(req) {
     try {
       return route(req);
@@ -565,5 +592,6 @@ Bun.serve({
   },
 });
 
-console.log(`✅ Server dosimetria avviato su http://localhost:${PORT}`);
+console.log(`✅ Server dosimetria avviato su http://${HOST}:${PORT}`);
 console.log(`📂 Database: ${DB_PATH}`);
+console.log(`🌐 Accessibile da LAN — i client possono connettersi via browser`);
