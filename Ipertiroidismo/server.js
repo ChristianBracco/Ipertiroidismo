@@ -26,7 +26,7 @@ import { join, extname } from "path";
 // ============================================
 
 const PORT    = parseInt(process.env.PORT ?? "3000");
-const HOST    = process.env.HOST ?? "0.0.0.0";  // ascolta su tutte le interfacce LAN
+const HOST    = process.env.HOST ?? "localhost";  // ascolta su localhost
 const DB_PATH = process.env.DB_PATH ?? "./dosimetria.db";
 const STATIC  = "./public";   // cartella file statici
 
@@ -594,4 +594,3 @@ Bun.serve({
 
 console.log(`✅ Server dosimetria avviato su http://${HOST}:${PORT}`);
 console.log(`📂 Database: ${DB_PATH}`);
-console.log(`🌐 Accessibile da LAN — i client possono connettersi via browser`);
