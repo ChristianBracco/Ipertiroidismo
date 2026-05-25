@@ -76,7 +76,7 @@ function handleModalOverlayClick(e) {
  */
 async function loadModalPatients() {
   try {
-    const response = await fetch(`${API_BASE}/patients`);
+    const response = await fetch(`${API_BASE}/patients`, { cache: "no-store" });
     
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
@@ -294,8 +294,12 @@ function closeDangerZone() {
  */
 async function executeDeletePatient(id) {
   try {
+    if (typeof window.ignoreLocalNotifications === "function") {
+      window.ignoreLocalNotifications(1);
+    }
     const response = await fetch(`${API_BASE}/patients/${id}`, {
       method: "DELETE",
+      cache: "no-store",
     });
     
     if (!response.ok) {

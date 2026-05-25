@@ -42,7 +42,7 @@ function showToast(message, type, duration) {
 // ============================================
 
 var _sseVersion = 0;
-var _sseIgnoreNext = false;
+var _pendingLocalNotifications = 0;
 
 function setupSSE() {
   console.log("[SSE] Connessione a " + API_BASE + "/events ...");
@@ -55,8 +55,8 @@ function setupSSE() {
     console.log("[SSE] msg ricevuto v=" + newVersion + " (locale=" + _sseVersion + ")");
     if (newVersion <= _sseVersion) return;
     _sseVersion = newVersion;
-    if (_sseIgnoreNext) {
-      _sseIgnoreNext = false;
+    if (_pendingLocalNotifications > 0) {
+      _pendingLocalNotifications--;
       console.log("[SSE] Ignorato (nostra scrittura)");
       return;
     }
@@ -102,9 +102,7 @@ function initApp() {
     IS_NEW_CASE = true;
     CURRENT_PATIENT_ID = null;
     console.log("[initApp] Nuovo caso");
-    if (!CURRENT_PATIENT_ID) {
-      for (let i = 0; i < 3; i++) addRow();
-    }
+    // Le tre righe iniziali vengono gia create da script.js.
   }
 }
 
@@ -114,7 +112,7 @@ function initApp() {
 
 async function loadCase(id) {
   try {
-    const response = await fetch(API_BASE + "/patients/" + id);
+    const response = await fetch(API_BASE + "/patients/" + id, { cache: "no-store" });
     if (!response.ok) throw new Error("HTTP " + response.status);
     const data = await response.json();
     console.log("[loadCase] Dati ricevuti:", data);
@@ -211,17 +209,20 @@ function populateForm(data) {
 // SALVATAGGIO CASO
 // ============================================
 
-async function saveCase() {
+async function saveCase(options) {
+  options = options || {};
+  const notify = options.notify !== false;
   const patientData = collectPatientData();
   const measurementsData = collectMeasurementsData();
   
   if (!patientData.patient_id || !patientData.cognome || !patientData.nome) {
-    alert("Compilare almeno: ID paziente, cognome, nome");
-    return;
+    if (notify) alert("Compilare almeno: ID paziente, cognome, nome");
+    return false;
   }
   
   try {
-    _sseIgnoreNext = true; // ignora la notifica SSE generata da noi
+    // Il salvataggio genera notifica per paziente, misure e (se presente) dosimetria.
+    _pendingLocalNotifications += 2 + (STATE && STATE.d ? 1 : 0);
 
     if (IS_NEW_CASE) {
       await createPatient(patientData, measurementsData);
@@ -233,11 +234,14 @@ async function saveCase() {
       await saveDosimetryResults();
     }
     
-    showToast("Caso salvato con successo", "success");
+    if (notify) showToast("Caso salvato con successo", "success");
+    return true;
     
   } catch (error) {
     console.error("[saveCase] Errore:", error);
-    showToast("Errore durante il salvataggio", "warning", 5000);
+    _pendingLocalNotifications = 0;
+    if (notify) showToast("Errore durante il salvataggio", "warning", 5000);
+    return false;
   }
 }
 
@@ -255,13 +259,13 @@ async function createPatient(patientData, measurementsData) {
   CURRENT_PATIENT_ID = result.id;
   IS_NEW_CASE = false;
   console.log("[createPatient] Paziente creato con ID " + CURRENT_PATIENT_ID);
-  if (measurementsData.length > 0) await saveMeasurements(measurementsData);
+  await replaceMeasurements(measurementsData);
   window.history.replaceState(null, "", "?patient_id=" + CURRENT_PATIENT_ID);
 }
 
 async function updatePatient(id, patientData, measurementsData) {
   if (LAST_UPDATED_AT) {
-    const checkResponse = await fetch(API_BASE + "/patients/" + id);
+    const checkResponse = await fetch(API_BASE + "/patients/" + id, { cache: "no-store" });
     if (checkResponse.ok) {
       const current = await checkResponse.json();
       if (current.patient.updated_at !== LAST_UPDATED_AT) {
@@ -281,25 +285,23 @@ async function updatePatient(id, patientData, measurementsData) {
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
   
-  const refreshed = await fetch(API_BASE + "/patients/" + id);
+  const refreshed = await fetch(API_BASE + "/patients/" + id, { cache: "no-store" });
   if (refreshed.ok) {
     const data = await refreshed.json();
     LAST_UPDATED_AT = data.patient.updated_at;
   }
   console.log("[updatePatient] Paziente " + id + " aggiornato");
-  if (measurementsData.length > 0) await saveMeasurements(measurementsData);
+  await replaceMeasurements(measurementsData);
 }
 
-async function saveMeasurements(measurements) {
-  for (const m of measurements) {
-    const response = await fetch(API_BASE + "/patients/" + CURRENT_PATIENT_ID + "/measurements", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(m),
-    });
-    if (!response.ok) console.error("[saveMeasurements] Errore:", m);
-  }
-  console.log("[saveMeasurements] " + measurements.length + " misure salvate");
+async function replaceMeasurements(measurements) {
+  const response = await fetch(API_BASE + "/patients/" + CURRENT_PATIENT_ID + "/measurements", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ measurements: measurements }),
+  });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  console.log("[replaceMeasurements] " + measurements.length + " misure sincronizzate");
 }
 
 async function saveDosimetryResults() {
@@ -380,6 +382,11 @@ function collectMeasurementsData() {
 async function shutdownServer() {
   if (!confirm("⚠️ Vuoi chiudere l'applicazione?\n\nIl database verrà salvato e il server terminato.")) return;
   try {
+    const hasPatientData = el.patID.value.trim() || el.cognome.value.trim() || el.nome.value.trim();
+    if (hasPatientData && !(await saveCase({ notify: false }))) {
+      showToast("Chiusura annullata: impossibile salvare il caso corrente", "warning", 5000);
+      return;
+    }
     const response = await fetch(API_BASE + "/shutdown", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -402,5 +409,6 @@ window.initApp = initApp;
 window.saveCase = saveCase;
 window.shutdownServer = shutdownServer;
 window.showToast = showToast;
+window.ignoreLocalNotifications = count => { _pendingLocalNotifications += count || 1; };
 window.IS_NEW_CASE = () => IS_NEW_CASE;
 window.CURRENT_PATIENT_ID = () => CURRENT_PATIENT_ID;
