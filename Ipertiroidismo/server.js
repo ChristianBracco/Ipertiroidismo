@@ -18,6 +18,7 @@
  *   PUT    /api/patients/:id                      → aggiorna dati paziente
  *   DELETE /api/patients/:id                      → elimina paziente
  *   POST   /api/patients/:id/measurements         → aggiunge una misura
+ *   PUT    /api/patients/:id/measurements          → sincronizza tutte le misure
  *   DELETE /api/measurements/:id                  → elimina singola misura
  *   PUT    /api/patients/:id/dosimetry            → salva risultati dosimetrici
  *   POST   /api/shutdown                          → chiude il server
@@ -118,6 +119,27 @@ db.run(`
 
 db.run(`CREATE INDEX IF NOT EXISTS idx_patients_patient_id ON patients(patient_id)`);
 db.run(`CREATE INDEX IF NOT EXISTS idx_measurements_patient ON measurements(patient_id)`);
+
+// Elimina copie identiche lasciate dalle versioni che reinserivano tutte
+// le misure a ogni salvataggio. Le acquisizioni differenti restano intatte.
+const duplicateCleanup = db.run(`
+  DELETE FROM measurements AS current
+  WHERE EXISTS (
+    SELECT 1
+    FROM measurements AS previous
+    WHERE previous.patient_id = current.patient_id
+      AND previous.id < current.id
+      AND previous.tempo_roi IS current.tempo_roi
+      AND previous.tempo_std IS current.tempo_std
+      AND previous.conteggi_target IS current.conteggi_target
+      AND previous.fondo_roi IS current.fondo_roi
+      AND previous.conteggi_std IS current.conteggi_std
+      AND previous.fondo_std IS current.fondo_std
+  )
+`);
+if (duplicateCleanup.changes > 0) {
+  console.log(`[database] Rimosse ${duplicateCleanup.changes} misure duplicate identiche`);
+}
 
 // ============================================
 // SEED: paziente di test (solo se DB vuoto)
@@ -338,6 +360,7 @@ function json(data, status = 200) {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
+      "Cache-Control": "no-store",
     },
   });
 }
@@ -358,7 +381,10 @@ function serveStatic(pathname) {
   const ext  = extname(filePath).toLowerCase();
   const mime = MIME_TYPES[ext] || "application/octet-stream";
   return new Response(Bun.file(filePath), {
-    headers: { "Content-Type": mime },
+    headers: {
+      "Content-Type": mime,
+      "Cache-Control": "no-cache",
+    },
   });
 }
 
@@ -536,6 +562,38 @@ async function handleApiInner(method, pathname, req) {
       body.conteggi_std ?? null, body.fondo_std ?? null,
     ]);
     return json({ id: Number(result.lastInsertRowid) }, 201);
+  }
+
+  // PUT /api/patients/:id/measurements
+  if (method === "PUT" && matchMeasurements) {
+    const patientId = parseInt(matchMeasurements[1]);
+    const body = await parseBody(req);
+    const measurements = Array.isArray(body) ? body : body?.measurements;
+    if (!Array.isArray(measurements)) return jsonError("Elenco misure non valido");
+
+    const existing = db.query("SELECT * FROM patients WHERE id = ?").get(patientId);
+    if (!existing) return jsonError("Paziente non trovato", 404);
+
+    const validMeasurements = measurements.filter(
+      m => m && m.tempo_roi && m.conteggi_target != null
+    );
+    const syncMeasurements = db.transaction(() => {
+      db.run("DELETE FROM measurements WHERE patient_id = ?", [patientId]);
+      for (const measurement of validMeasurements) {
+        db.run(`
+          INSERT INTO measurements
+            (patient_id, tempo_roi, tempo_std, conteggi_target, fondo_roi, conteggi_std, fondo_std)
+          VALUES (?,?,?,?,?,?,?)
+        `, [
+          patientId,
+          measurement.tempo_roi ?? null, measurement.tempo_std ?? null,
+          measurement.conteggi_target ?? null, measurement.fondo_roi ?? null,
+          measurement.conteggi_std ?? null, measurement.fondo_std ?? null,
+        ]);
+      }
+    });
+    syncMeasurements();
+    return json({ ok: true, count: validMeasurements.length });
   }
 
   // DELETE /api/measurements/:id
