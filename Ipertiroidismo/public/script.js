@@ -2746,23 +2746,101 @@ window.addEventListener("DOMContentLoaded", () => {
 function syncDateToStd(timeRoiInput, timeStdInput) {
   if (!timeRoiInput || !timeStdInput) return;
 
-  timeRoiInput.addEventListener("change", () => {
+  let _lastCheckedDate = "";
+  let _debounceTimer = null;
+
+  function handleRoiChange() {
     if (!timeRoiInput.value) return;
 
     const [roiDate, roiTime] = timeRoiInput.value.split("T");
+    if (!roiDate || roiDate.length < 10) return;
 
-    if (!roiDate) return;
+    // Evita lookup ripetuti per la stessa data
+    if (roiDate === _lastCheckedDate) return;
+    _lastCheckedDate = roiDate;
 
-    // se STD è vuoto → copia data + ora
-    if (!timeStdInput.value) {
-      timeStdInput.value = `${roiDate}T${roiTime}`;
+    // Debounce: aspetta 300ms per evitare chiamate multiple durante input
+    clearTimeout(_debounceTimer);
+    _debounceTimer = setTimeout(async () => {
+      console.log("[syncDateToStd] Cerco capsula per data:", roiDate);
+
+      const row = timeRoiInput.closest("tr");
+      const capsule = await fetchReferenceCapsule(roiDate);
+
+      if (capsule) {
+        // Auto-popola i campi STD dalla capsula di riferimento
+        timeStdInput.value = capsule.tempo_std ? capsule.tempo_std.slice(0, 16) : `${roiDate}T${roiTime || "00:00"}`;
+        const stdInput = row.querySelector(".std");
+        const bgStdInput = row.querySelector(".bg-std");
+        if (stdInput && capsule.conteggi_std != null) stdInput.value = capsule.conteggi_std;
+        if (bgStdInput && capsule.fondo_std != null) bgStdInput.value = capsule.fondo_std;
+        console.log(`[syncDateToStd] Capsula trovata per ${roiDate}: STD=${capsule.conteggi_std}, fondo=${capsule.fondo_std}`);
+        showToast(`Capsula di riferimento caricata per il ${roiDate}`, "success", 3000);
+      } else {
+        // Nessuna capsula trovata: comportamento originale (copia data)
+        if (!timeStdInput.value) {
+          timeStdInput.value = `${roiDate}T${roiTime || "00:00"}`;
+        } else {
+          const stdTime = timeStdInput.value.split("T")[1] || "00:00";
+          timeStdInput.value = `${roiDate}T${stdTime}`;
+        }
+      }
+    }, 300);
+  }
+
+  // Ascolta sia 'change' (blur) sia 'input' (in tempo reale)
+  timeRoiInput.addEventListener("change", handleRoiChange);
+  timeRoiInput.addEventListener("input", handleRoiChange);
+}
+
+/**
+ * Cerca nel DB se esiste una misura della capsula di riferimento (STD) per la data specificata.
+ * La capsula e' uguale per tutti i pazienti nella stessa seduta/giorno.
+ * @param {string} date - Data in formato YYYY-MM-DD
+ * @returns {Object|null} - { tempo_std, conteggi_std, fondo_std } oppure null
+ */
+async function fetchReferenceCapsule(date) {
+  try {
+    const response = await fetch(API_BASE + "/reference-capsule?date=" + encodeURIComponent(date), { cache: "no-store" });
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (data.found) {
+      return data.capsule;
+    }
+    return null;
+  } catch (e) {
+    console.warn("[fetchReferenceCapsule] Errore:", e);
+    return null;
+  }
+}
+
+/**
+ * Propaga i dati della capsula di riferimento a tutti i pazienti della stessa seduta (stessa data).
+ * Viene chiamata dopo il salvataggio delle misure se contengono dati STD.
+ * @param {string} date - Data in formato YYYY-MM-DD
+ * @param {string} tempo_std - Timestamp completo della misura STD
+ * @param {number} conteggi_std - Conteggi della capsula
+ * @param {number} fondo_std - Fondo della capsula
+ */
+async function propagateReferenceCapsule(date, tempo_std, conteggi_std, fondo_std) {
+  try {
+    const response = await fetch(API_BASE + "/propagate-capsule", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date, tempo_std, conteggi_std, fondo_std }),
+    });
+    if (!response.ok) {
+      console.warn("[propagateReferenceCapsule] Errore HTTP:", response.status);
       return;
     }
-
-    // altrimenti copia SOLO la data, preservando l’ora STD
-    const stdTime = timeStdInput.value.split("T")[1] || "00:00";
-    timeStdInput.value = `${roiDate}T${stdTime}`;
-  });
+    const result = await response.json();
+    if (result.updated > 0) {
+      console.log(`[propagateReferenceCapsule] Capsula propagata a ${result.updated} misure di altri pazienti`);
+      showToast(`Capsula propagata a ${result.updated} misure nella stessa seduta`, "info", 3000);
+    }
+  } catch (e) {
+    console.warn("[propagateReferenceCapsule] Errore:", e);
+  }
 }
 
 

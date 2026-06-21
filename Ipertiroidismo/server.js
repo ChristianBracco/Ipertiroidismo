@@ -644,6 +644,64 @@ async function handleApiInner(method, pathname, req) {
     return json({ ok: true });
   }
 
+  // GET /api/reference-capsule?date=YYYY-MM-DD
+  // Cerca dati capsula di riferimento (STD) già inseriti per una data specifica
+  const matchRefCapsule = pathname === "/api/reference-capsule";
+  if (method === "GET" && matchRefCapsule) {
+    const url = new URL(req.url);
+    const date = url.searchParams.get("date");
+    if (!date) return jsonError("Parametro 'date' obbligatorio");
+
+    // Cerca tutte le misure che hanno tempo_std nella data specificata
+    const rows = db.query(`
+      SELECT tempo_std, conteggi_std, fondo_std
+      FROM measurements
+      WHERE tempo_std LIKE ? AND conteggi_std IS NOT NULL
+      ORDER BY tempo_std DESC
+      LIMIT 1
+    `).all(date + "%");
+
+    if (rows.length > 0) {
+      return json({ found: true, capsule: rows[0] });
+    }
+    return json({ found: false });
+  }
+
+  // POST /api/propagate-capsule
+  // Propaga i dati della capsula di riferimento a tutte le misure dello stesso giorno
+  if (method === "POST" && pathname === "/api/propagate-capsule") {
+    const body = await parseBody(req);
+    if (!body) return jsonError("Body JSON non valido");
+    const { date, tempo_std, conteggi_std, fondo_std } = body;
+    if (!date || conteggi_std == null) {
+      return jsonError("Campi obbligatori: date, conteggi_std");
+    }
+
+    // Aggiorna tutte le misure di tutti i pazienti che hanno tempo_roi nella stessa data
+    // ma che NON hanno ancora conteggi_std compilati (o hanno valori diversi)
+    const result = db.run(`
+      UPDATE measurements
+      SET tempo_std = ?,
+          conteggi_std = ?,
+          fondo_std = ?
+      WHERE substr(tempo_roi, 1, 10) = ?
+        AND (conteggi_std IS NULL OR conteggi_std != ?
+             OR fondo_std IS NULL OR fondo_std != ?)
+    `, [
+      tempo_std ?? null,
+      conteggi_std,
+      fondo_std ?? null,
+      date,
+      conteggi_std,
+      fondo_std ?? 0,
+    ]);
+
+    if (result.changes > 0) {
+      notifyClients();
+    }
+    return json({ ok: true, updated: result.changes });
+  }
+
   // POST /api/shutdown
   if (method === "POST" && pathname === "/api/shutdown") {
     console.log(`⚠️ Shutdown richiesto`);

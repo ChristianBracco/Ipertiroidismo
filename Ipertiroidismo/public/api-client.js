@@ -172,6 +172,9 @@ function populateForm(data) {
   } else {
     for (let i = 0; i < 3; i++) addRow();
   }
+
+  // Auto-fill capsula per righe che hanno tempo_roi ma non conteggi_std
+  setTimeout(() => { fillMissingCapsuleData(); }, 100);
   
   // DOSIMETRIA
   if (dosimetry) {
@@ -302,7 +305,111 @@ async function replaceMeasurements(measurements) {
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
   console.log("[replaceMeasurements] " + measurements.length + " misure sincronizzate");
+
+  // Propaga i dati della capsula di riferimento a tutti i pazienti della stessa seduta
+  // Per ogni data unica con dati STD validi, propaga
+  const datesProcessed = new Set();
+  let totalUpdated = 0;
+  for (const m of measurements) {
+    if (m.tempo_roi && m.conteggi_std != null) {
+      const date = m.tempo_roi.slice(0, 10); // YYYY-MM-DD
+      if (!datesProcessed.has(date)) {
+        datesProcessed.add(date);
+        const result = await _propagateCapsuleForDate(date, m.tempo_std, m.conteggi_std, m.fondo_std);
+        totalUpdated += result;
+      }
+    }
+  }
+  if (totalUpdated > 0) {
+    showToast("Capsula propagata a " + totalUpdated + " misure di altri pazienti", "info", 3000);
+  }
 }
+
+/**
+ * Propaga i dati della capsula di riferimento a tutti i pazienti della stessa seduta.
+ * @returns {number} numero di misure aggiornate
+ */
+async function _propagateCapsuleForDate(date, tempo_std, conteggi_std, fondo_std) {
+  try {
+    const response = await fetch(API_BASE + "/propagate-capsule", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date, tempo_std, conteggi_std, fondo_std }),
+    });
+    if (!response.ok) {
+      console.warn("[propagateCapsule] Errore HTTP:", response.status);
+      return 0;
+    }
+    const result = await response.json();
+    if (result.updated > 0) {
+      console.log("[propagateCapsule] " + date + ": " + result.updated + " misure aggiornate");
+    }
+    return result.updated || 0;
+  } catch (e) {
+    console.warn("[propagateCapsule] Errore:", e);
+    return 0;
+  }
+}
+
+/**
+ * Scorre tutte le righe della tabella misure e, per quelle che hanno tempo_roi
+ * ma non hanno conteggi_std, cerca la capsula di riferimento nel DB e auto-compila.
+ * Utile sia al caricamento del paziente sia come azione manuale (pulsante).
+ */
+async function fillMissingCapsuleData() {
+  const rows = el.table.querySelectorAll("tr");
+  const dateCache = {}; // evita lookup ripetuti per la stessa data
+  let filled = 0;
+
+  for (const row of rows) {
+    const timeRoi = row.querySelector(".time-roi")?.value;
+    const stdInput = row.querySelector(".std");
+    if (!timeRoi || (stdInput && stdInput.value)) continue; // ha già i dati STD
+
+    const date = timeRoi.slice(0, 10); // YYYY-MM-DD
+    if (!date) continue;
+
+    // Lookup con cache
+    if (!(date in dateCache)) {
+      try {
+        const res = await fetch(API_BASE + "/reference-capsule?date=" + encodeURIComponent(date), { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          dateCache[date] = data.found ? data.capsule : null;
+        } else {
+          dateCache[date] = null;
+        }
+      } catch {
+        dateCache[date] = null;
+      }
+    }
+
+    const capsule = dateCache[date];
+    if (!capsule) continue;
+
+    // Auto-compila
+    const timeStd = row.querySelector(".time-std");
+    const bgStd = row.querySelector(".bg-std");
+    if (timeStd && !timeStd.value && capsule.tempo_std) {
+      timeStd.value = capsule.tempo_std.slice(0, 16);
+    }
+    if (stdInput && capsule.conteggi_std != null) {
+      stdInput.value = capsule.conteggi_std;
+    }
+    if (bgStd && capsule.fondo_std != null) {
+      bgStd.value = capsule.fondo_std;
+    }
+    filled++;
+  }
+
+  if (filled > 0) {
+    console.log("[fillMissingCapsuleData] Auto-compilate " + filled + " righe con capsula di riferimento");
+    showToast("Capsula di riferimento applicata a " + filled + " misure", "success", 3000);
+  }
+}
+
+// Esponi globalmente per il pulsante UI
+window.fillMissingCapsuleData = fillMissingCapsuleData;
 
 async function saveDosimetryResults() {
   if (!CURRENT_PATIENT_ID || !STATE || !STATE.d) return;
