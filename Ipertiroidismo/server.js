@@ -491,7 +491,7 @@ async function handleApiInner(method, pathname, req) {
     const patient = db.query("SELECT * FROM patients WHERE id = ?").get(id);
     if (!patient) return jsonError("Paziente non trovato", 404);
     const measurements = db.query(
-      "SELECT * FROM measurements WHERE patient_id = ? ORDER BY created_at ASC"
+      "SELECT * FROM measurements WHERE patient_id = ? ORDER BY created_at ASC, id ASC"
     ).all(id);
     const dosimetry = db.query(
       "SELECT * FROM dosimetry_results WHERE patient_id = ?"
@@ -519,16 +519,14 @@ async function handleApiInner(method, pathname, req) {
       body.patient_id ?? existing.patient_id,
       body.cognome ?? existing.cognome,
       body.nome ?? existing.nome,
-      body.data_nascita ?? existing.data_nascita,
+      pick("data_nascita"),
       body.patologia ?? existing.patologia,
       body.axis_unit ?? existing.axis_unit,
       body.mass_method ?? existing.mass_method,
-      body.L_R ?? existing.L_R, body.W_R ?? existing.W_R,
-      body.D_R ?? existing.D_R, body.area_R ?? existing.area_R,
-      body.L_L ?? existing.L_L, body.W_L ?? existing.W_L,
-      body.D_L ?? existing.D_L, body.area_L ?? existing.area_L,
-      body.attivita_admin_MBq ?? existing.attivita_admin_MBq,
-      body.data_ora_admin ?? existing.data_ora_admin,
+      pick("L_R"), pick("W_R"), pick("D_R"), pick("area_R"),
+      pick("L_L"), pick("W_L"), pick("D_L"), pick("area_L"),
+      pick("attivita_admin_MBq"),
+      pick("data_ora_admin"),
       id,
     ]);
     return json({ ok: true });

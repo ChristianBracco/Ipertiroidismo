@@ -43,6 +43,8 @@ function showToast(message, type, duration) {
 
 var _sseVersion = 0;
 var _pendingLocalNotifications = 0;
+var _saveInProgress = false;
+var _ignoreSseUntil = 0;
 
 function setupSSE() {
   console.log("[SSE] Connessione a " + API_BASE + "/events ...");
@@ -55,6 +57,13 @@ function setupSSE() {
     console.log("[SSE] msg ricevuto v=" + newVersion + " (locale=" + _sseVersion + ")");
     if (newVersion <= _sseVersion) return;
     _sseVersion = newVersion;
+    // Durante (e subito dopo) un nostro salvataggio ignora le notifiche:
+    // il conteggio esatto non e' affidabile (propagate-capsule ne genera altre)
+    // e una ricarica a meta' salvataggio sovrascriverebbe il form.
+    if (_saveInProgress || Date.now() < _ignoreSseUntil) {
+      console.log("[SSE] Ignorato (salvataggio locale in corso)");
+      return;
+    }
     if (_pendingLocalNotifications > 0) {
       _pendingLocalNotifications--;
       console.log("[SSE] Ignorato (nostra scrittura)");
@@ -223,9 +232,9 @@ async function saveCase(options) {
     return false;
   }
   
+  if (_saveInProgress) return false; // evita salvataggi concorrenti
+  _saveInProgress = true;
   try {
-    // Il salvataggio genera notifica per paziente, misure e (se presente) dosimetria.
-    _pendingLocalNotifications += 2 + (STATE && STATE.d ? 1 : 0);
 
     if (IS_NEW_CASE) {
       await createPatient(patientData, measurementsData);
@@ -242,9 +251,11 @@ async function saveCase(options) {
     
   } catch (error) {
     console.error("[saveCase] Errore:", error);
-    _pendingLocalNotifications = 0;
     if (notify) showToast("Errore durante il salvataggio", "warning", 5000);
     return false;
+  } finally {
+    _saveInProgress = false;
+    _ignoreSseUntil = Date.now() + 2000;
   }
 }
 

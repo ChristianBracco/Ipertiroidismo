@@ -1036,6 +1036,15 @@ function showFittingToast(params, warnings = []) {
   }, duration);
 }
 
+// Apre il toast con l'ultimo fitting calcolato (pulsante "Mostra fitting")
+function mostraFitting() {
+  if (!window.LAST_FIT) return alert("Esegui prima il fitting della curva");
+  // Evita toast duplicati
+  document.querySelectorAll('#toast-container .toast').forEach(t => t.remove());
+  showFittingToast(window.LAST_FIT.result, window.LAST_FIT.warnings);
+}
+window.mostraFitting = mostraFitting;
+
 // ============================================================================
 // CHIUSURA TOAST
 // ============================================================================
@@ -1214,8 +1223,13 @@ const Teff = Teff_emp; // ← allineato con formula empirica come su MIM @ Mauri
     u24, u72  // aggiungi per tracciabilità
   };
   
-  // Mostra toast con i risultati
-  showFittingToast(result, warnings);
+  // Salva i risultati: il toast si apre solo su richiesta (pulsante "Mostra fitting")
+  window.LAST_FIT = { result, warnings };
+  const btnShowFit = document.getElementById('btnShowFit');
+  if (btnShowFit) {
+    btnShowFit.disabled = false;
+    btnShowFit.textContent = warnings.length > 0 ? '⚠️ Mostra fitting' : 'Mostra fitting';
+  }
   
   // ========================================
   // RETURN
@@ -2443,22 +2457,7 @@ if (!rows) {
   </p>
 
   <!-- SEZIONE 2: ACQUISIZIONI -->
-  <h2>2. Dati di acquisizione</h2>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Tempo (h)</th>
-        <th>Conteggi target</th>
-        <th>Conteggi capsula</th>
-        <th>Uptake frazionale %</th>
-        <th>Attività paziente (MBq)</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rows}
-    </tbody>
-  </table>
+  <h2>2. Somministrazione per lo studio cinetico</h2>
 
 <p class="small">
   Attività somministrata per lo studio cinetico:
@@ -2483,14 +2482,14 @@ if (!rows) {
       <th>Tempo a Umax (Tmax)</th>
       <th>Emivita efficace (Teff)</th>
       <th>Massa target</th>
-      <th>TIA [MBq h]</th>
+      <th>TIA frazionale [h]</th>
     </tr>
     <tr>
       <td>${(d.Umax * 100).toFixed(1)} %</td>
       <td>${d.tUmax.toFixed(2)} h</td>
       <td>${d.Teff.toFixed(2)} h</td>
       <td>${m > 0 ? m.toFixed(2) + " g" : "—"}</td>
-      <td>${(d.TIA*A_admin_probe).toFixed(2)}</td>
+      <td>${d.TIA.toFixed(2)} h</td>
     </tr>
   </table>
 
